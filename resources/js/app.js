@@ -1,6 +1,9 @@
 import { registerStudioEngine } from './studio-engine';
 import './accordion-audio';
 
+registerStudioEngine();
+
+
 const NOTE_TO_SEMITONE = {
     C: 0, 'C#': 1, Db: 1,
     D: 2, 'D#': 3, Eb: 3,
@@ -9,6 +12,20 @@ const NOTE_TO_SEMITONE = {
     G: 7, 'G#': 8, Ab: 8,
     A: 9, 'A#': 10, Bb: 10,
     B: 11,
+};
+
+const CHORD_INTERVALS = {
+    maj: [0, 4, 7],
+    m: [0, 3, 7],
+    min: [0, 3, 7],
+    7: [0, 4, 7, 10],
+    m7: [0, 3, 7, 10],
+    maj7: [0, 4, 7, 11],
+    dim: [0, 3, 6],
+    dim7: [0, 3, 6, 9],
+    aug: [0, 4, 8],
+    sus2: [0, 2, 7],
+    sus4: [0, 5, 7],
 };
 
 const NOTE_FREQUENCY_A4 = 440;
@@ -186,6 +203,7 @@ window.buttonBankClient = function buttonBankClient(initial = {}) {
         rankSemitones: Array.isArray(initial.rankSemitones) ? initial.rankSemitones : [0, 0, 0],
         activeKey: null,
         activeDirection: null,
+        activeIndex: null,
         highlightedKeys: {},
         _onHighlights: null,
 
@@ -239,42 +257,75 @@ window.buttonBankClient = function buttonBankClient(initial = {}) {
     };
 };
 
-registerStudioEngine();
+const createButtonBankClient = (initial = {}) => ({
+    direction: initial.direction || 'push',
+    rankSemitones: Array.isArray(initial.rankSemitones) ? initial.rankSemitones : [0, 0, 0],
+    activeKey: null,
+    activeDirection: null,
+    activeIndex: null,
+    highlightedKeys: {},
+    _onHighlights: null,
 
-window.studioEngine = function studioEngine({ abc, events, bpm }) {
-    return {
-        abc,
-        events,
-        bpm: Number(bpm) || 120,
-        isPlaying: false,
-        isPaused: false,
-        sync(next) {
-            this.abc = next.abc;
-            this.events = next.events;
-            if (!this.isPlaying && !this.isPaused && typeof next.bpm === 'number') {
-                this.bpm = next.bpm;
-            }
-        },
-        play() {
-            this.isPlaying = true;
-            this.isPaused = false;
-            // Resume or start transport from current cursor
-        },
-        pause() {
-            if (!this.isPlaying) return;
-            this.isPlaying = false;
-            this.isPaused = true;
-            // Pause transport while preserving cursor position
-        },
-        stop() {
-            this.isPlaying = false;
-            this.isPaused = false;
-            // Stop transport and reset cursor / active note highlights
-        },
-        setBpm(value) {
-            const clamped = Math.min(300, Math.max(30, Number(value) || 120));
-            this.bpm = clamped;
-            // Update scheduler tempo
-        },
-    };
+    init() {
+        this._onHighlights = (event) => {
+            this.highlightedKeys = event.detail?.highlights || {};
+        };
+        window.addEventListener('studio-highlights', this._onHighlights);
+    },
+
+    destroy() {
+        if (this._onHighlights) {
+            window.removeEventListener('studio-highlights', this._onHighlights);
+            this._onHighlights = null;
+        }
+    },
+
+    highlightClass(rank, buttonIndex, voice = 'treble') {
+        const key = `${voice}-${rank}-${buttonIndex}`;
+        const state = this.highlightedKeys[key];
+        if (state === 'push') return 'is-push is-ring-push';
+        if (state === 'pull') return 'is-pull is-ring-pull';
+        if (this.activeKey === key) {
+            return this.activeDirection === 'pull' ? 'is-pull is-ring-pull' : 'is-push is-ring-push';
+        }
+        return '';
+    },
+
+    noteLabel(rawNote, rankIndex = 0) {
+        return rawNote;
+    },
+
+    press(id, rawNote = null, rankIndex = 0, options = {}) {
+        const direction = options.direction || this.direction || 'push';
+        const voice = options.voice || 'treble';
+        const kind = options.kind || 'note';
+
+        this.activeKey = id;
+        this.activeDirection = direction;
+
+        const note = rawNote ? this.noteLabel(rawNote, rankIndex) : null;
+        window.dispatchEvent(new CustomEvent('accordion-key-press', {
+            detail: { id, direction, voice, kind, note },
+        }));
+    },
+
+    release() {
+        this.activeKey = null;
+        this.activeDirection = null;
+    },
+});
+
+window.buttonBankClient = createButtonBankClient;
+
+const registerButtonBank = () => {
+    if (window.Alpine && typeof window.Alpine.data === 'function') {
+        window.Alpine.data('buttonBankClient', createButtonBankClient);
+    }
 };
+
+registerButtonBank();
+document.addEventListener('alpine:init', registerButtonBank, { once: true });
+document.addEventListener('livewire:init', registerButtonBank, { once: true });
+
+
+registerStudioEngine();

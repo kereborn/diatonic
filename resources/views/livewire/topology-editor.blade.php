@@ -45,7 +45,14 @@
         </label>
     </div>
 
-    <section class="topology-panel topology-panel--interactive">
+    <section
+        wire:key="treble-bank-{{ $trebleTopologyKey }}-{{ $trebleTuningKey }}-{{ $bellowsDirection }}"
+        class="topology-panel topology-panel--interactive"
+        x-data="buttonBankClient({
+            direction: @js($bellowsDirection),
+            rankSemitones: @js($trebleTuning['semitones'] ?? []),
+        })"
+    >
         <h2 class="topology-panel-title">Treble</h2>
         <x-button-bank
             wire:key="treble-{{ $trebleTopologyKey }}-{{ $trebleTuningKey }}"

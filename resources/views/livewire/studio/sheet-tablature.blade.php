@@ -1,4 +1,39 @@
-<section class="topology-panel">
+<section
+    class="topology-panel"
+    wire:key="sheet-tablature-panel"
+    x-data="{
+        _lastRenderedAbc: null,
+        renderSheet(abc) {
+            const target = this.$refs.sheetCanvas;
+            if (!target) return;
+
+            const source = String(abc ?? '').trim();
+            if (!source) {
+                this._lastRenderedAbc = '';
+                target.innerHTML = '';
+                return;
+            }
+
+            if (source === this._lastRenderedAbc && target.childElementCount > 0) {
+                return;
+            }
+
+            if (!window.ABCJS || typeof window.ABCJS.renderAbc !== 'function') {
+                return;
+            }
+
+            this._lastRenderedAbc = source;
+            target.innerHTML = '';
+            window.ABCJS.renderAbc(target, source, {
+                responsive: 'resize',
+                add_classes: true,
+            });
+        },
+    }"
+    x-init="$nextTick(() => renderSheet(typeof abc !== 'undefined' ? abc : ''))"
+    x-on:studio-abc-change.window="renderSheet($event.detail?.abc)"
+    x-on:studio-engine-sync.window="if ($event.detail?.abc !== undefined) renderSheet($event.detail.abc)"
+>
     <h2 class="topology-panel-title">Sheet Music &amp; Tablature</h2>
     <div x-ref="sheetCanvas" wire:ignore class="sheet-canvas"></div>
 
@@ -25,7 +60,7 @@
             <span
                 class="tab-cell"
                 :class="{
-                    'is-playing': activeIndex === {{ $index }},
+                    'is-playing': (typeof activeIndex !== 'undefined' ? activeIndex : null) === {{ $index }},
                     'is-push': @js($dir) === 'push',
                     'is-pull': @js($dir) === 'pull',
                 }"
