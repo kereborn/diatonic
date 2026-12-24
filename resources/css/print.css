@@ -1,0 +1,21 @@
+@media print {
+    .topology-controls,
+    .studio-actions,
+    .abc-editor-panel,
+    .topology-panel--interactive,
+    .studio-triptych__bass,
+    .studio-triptych__treble {
+        display: none !important;
+    }
+
+    .studio-triptych {
+        display: block;
+    }
+
+    .topology-panel {
+        break-inside: avoid;
+        border: none;
+        background: transparent;
+        color: #000;
+    }
+}

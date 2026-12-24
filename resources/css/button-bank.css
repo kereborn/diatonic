@@ -1,0 +1,96 @@
+.button-bank--hex {
+    --hex-button-size: 3.5rem;
+    --hex-button-gap: 0.35rem;
+    --hex-row-gap: 0.5rem;
+    --hex-pitch-y: calc(var(--hex-button-size) + var(--hex-button-gap));
+
+    display: flex;
+    flex-direction: row-reverse;
+    justify-content: flex-start;
+    align-items: flex-start;
+    gap: var(--hex-row-gap);
+}
+
+.button-bank--hex .button-row--hex {
+    display: flex;
+    flex-direction: column;
+    gap: var(--hex-button-gap);
+    transform: translateY(calc(var(--rank-stagger, 0) * var(--hex-pitch-y)));
+}
+
+.button-bank--flip-x.button-bank--hex {
+    flex-direction: row;
+}
+
+.button-bank--flip-x .button-row--hex {
+    transform: translateY(calc(var(--rank-stagger, 0) * var(--hex-pitch-y) * -1));
+}
+
+.button-bank--bass-chord {
+    --bass-cell-w: 4.5rem;
+    --bass-cell-h: 3.5rem;
+    --bass-gap: 0.35rem;
+
+    display: grid;
+    grid-template-columns: repeat(var(--bass-cols, 4), var(--bass-cell-w));
+    grid-template-rows: repeat(var(--bass-rows, 2), var(--bass-cell-h));
+    gap: var(--bass-gap);
+    align-items: stretch;
+    justify-content: start;
+}
+
+.button-bank--bass-chord .button-row--bass-chord {
+    display: contents;
+}
+
+.button-bank--bass-hex {
+    --bass-hex-size: 3.5rem;
+    --bass-hex-gap: 0.35rem;
+    --bass-hex-pitch-x: calc(var(--bass-hex-size) + var(--bass-hex-gap));
+
+    display: flex;
+    flex-direction: column;
+    gap: var(--bass-hex-gap);
+    align-items: flex-start;
+}
+
+.button-bank--bass-hex .button-row--hex {
+    display: flex;
+    flex-direction: row;
+    gap: var(--bass-hex-gap);
+    transform: translateX(calc(var(--rank-stagger, 0) * var(--bass-hex-pitch-x)));
+}
+
+.accordion-button--split-y {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+}
+
+.accordion-button--hex {
+    width: var(--hex-button-size, var(--bass-hex-size, 3.5rem));
+    height: var(--hex-button-size, var(--bass-hex-size, 3.5rem));
+    flex: 0 0 auto;
+}
+
+.accordion-button--bass-chord {
+    width: 100%;
+    height: 100%;
+}
+
+.accordion-button--split-y .button-half {
+    flex: 1 1 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 0;
+}
+
+.accordion-button--split-y .button-half--push {
+    order: 1;
+}
+
+.accordion-button--split-y .button-half--pull {
+    order: 2;
+}
