@@ -8,8 +8,8 @@
     x-effect="sync({
         abc: @js($abcSource),
         events: @js($tablatureEvents),
-        bpm: @js($bpm),
     })"
+
 >
     <div class="studio-topbar">
         @include('livewire.studio.menu-bar')

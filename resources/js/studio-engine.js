@@ -119,8 +119,16 @@ export function createStudioEngine(initial = {}) {
                 }
             }
 
-            if (!this.isPlaying && !this.isPaused && next.bpm !== undefined) {
-                this.bpm = clampBpm(next.bpm, this.bpm);
+            if (next.bpm !== undefined) {
+                const incomingBpm = clampBpm(next.bpm, this.bpm);
+                // Only adopt server BPM when Livewire explicitly changes it.
+                if (incomingBpm !== this._serverBpm) {
+                    this._serverBpm = incomingBpm;
+                    this._bpmDirty = false;
+                    this.bpm = incomingBpm;
+                } else if (!this._bpmDirty) {
+                    this.bpm = incomingBpm;
+                }
             }
         },
 
@@ -248,6 +256,7 @@ export function createStudioEngine(initial = {}) {
 
         setBpm(value) {
             this.bpm = clampBpm(value, this.bpm);
+            this._bpmDirty = true;
 
             if (activeRunner && this.isPlaying) {
                 this._resumeIndex = activeRunner.activeIndex;
