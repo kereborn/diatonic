@@ -66,52 +66,71 @@
     @include('livewire.studio.menu-bar')
 
     <div class="studio-triptych no-print">
-        <section class="studio-panel" x-show="visibility.treble" x-cloak>
-            <div class="studio-panel__title">Treble Bank</div>
-            <div class="bank-grid--treble {{ $topology === 'hex' ? 'bank-grid--hex' : '' }}">
-                @foreach ($trebleRows as $rank => $keys)
-                    <div class="bank-rank">
-                        @foreach ($keys as $index => $key)
-                            <x-split-key
-                                :id="$key['id']"
-                                group="treble"
-                                :rank="$rank"
-                                :index="$index"
-                                :top-label="$key['topLabel'] ?? '—'"
-                                :bottom-label="$key['bottomLabel'] ?? '—'"
-                                :top-value="$key['topValue'] ?? ''"
-                                :bottom-value="$key['bottomValue'] ?? ''"
-                                :direction="$bellowsDirection"
-                                kind="note"
-                            />
-                        @endforeach
-                    </div>
-                @endforeach
-            </div>
-        </section>
-
-        @include('livewire.studio.abc-editor')
-
         <section class="studio-panel" x-show="visibility.bass" x-cloak>
             <div class="studio-panel__title">Bass Bank</div>
-            <div class="bank-grid--bass">
-                @foreach ($bassKeys as $index => $key)
-                    <x-split-key
-                        :id="$key['id']"
-                        group="bass"
-                        :rank="$key['rank'] ?? 'row1'"
-                        :index="$index"
-                        :top-label="$key['topLabel'] ?? '—'"
-                        :bottom-label="$key['bottomLabel'] ?? '—'"
-                        :top-value="$key['topValue'] ?? ''"
-                        :bottom-value="$key['bottomValue'] ?? ''"
-                        :direction="$bellowsDirection"
-                        :kind="$key['kind'] ?? 'note'"
-                    />
-                @endforeach
+            <div class="bank-scroll">
+                <div
+                    class="bank-grid--bass"
+                    style="--bass-cols: {{ $topologyMeta['bass_cols'] ?? 4 }};"
+                >
+                    @foreach ($bassKeys as $index => $key)
+                        <x-split-key
+                            :id="$key['id']"
+                            group="bass"
+                            :rank="$key['rank'] ?? 'row1'"
+                            :index="$index"
+                            :top-label="$key['topLabel'] ?? '—'"
+                            :bottom-label="$key['bottomLabel'] ?? '—'"
+                            :top-value="$key['topValue'] ?? ''"
+                            :bottom-value="$key['bottomValue'] ?? ''"
+                            :direction="$bellowsDirection"
+                            :kind="$key['kind'] ?? 'note'"
+                        />
+                    @endforeach
+                </div>
             </div>
         </section>
-    </div>
 
-    @include('livewire.studio.sheet-tablature')
+        <div>
+            @include('livewire.studio.abc-editor')
+            @include('livewire.studio.sheet-tablature')
+        </div>
+
+        <section class="studio-panel" x-show="visibility.treble" x-cloak>
+            <div class="studio-panel__title">Treble Bank ({{ $topology }})</div>
+            <div class="bank-scroll">
+                <div class="bank-grid--treble {{ !empty($topologyMeta['hex']) ? 'bank-grid--hex' : '' }}">
+                    @foreach ($trebleRows as $rank => $keys)
+                        @php
+                            $stagger = $topologyMeta['stagger'][$rank] ?? 0;
+                        @endphp
+                        <div
+                            class="bank-rank"
+                            data-rank="{{ $rank }}"
+                            style="--rank-stagger-units: {{ $stagger }};"
+                        >
+                            @foreach ($keys as $index => $key)
+                                <x-split-key
+                                    :id="$key['id'] ?? 'treble-' . $rank . '-' . $index"
+                                    group="treble"
+                                    :rank="$rank"
+                                    :index="$index"
+                                    :top-label="$key['topLabel'] ?? '—'"
+                                    :bottom-label="$key['bottomLabel'] ?? '—'"
+                                    :top-value="$key['topValue'] ?? ''"
+                                    :bottom-value="$key['bottomValue'] ?? ''"
+                                    :direction="$bellowsDirection"
+                                    kind="note"
+                                />
+
+                            @endforeach
+                        </div>
+                    @endforeach
+                </div>
+            </div>
+        </section>
+
+
+
+    </div>
 </div>

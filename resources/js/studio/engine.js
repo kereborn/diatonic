@@ -8,6 +8,7 @@ export function studioEngine(initial = {}) {
     return {
         ...bankState,
 
+        theme: localStorage.getItem('studio-theme') || 'system',
         abc: initial.abc ?? '',
         events: Array.isArray(initial.events) ? initial.events : [],
         bpm: Number(initial.bpm) || 120,
@@ -32,11 +33,19 @@ export function studioEngine(initial = {}) {
 
         init() {
             this.initBank();
+            this.setTheme(this.theme);
 
             this.$nextTick(() => {
                 this.renderSheet(this.abc);
                 this.emitVisibility();
             });
+        },
+
+        setTheme(mode) {
+            const valid = mode === 'light' || mode === 'dark' || mode === 'system' ? mode : 'system';
+            this.theme = valid;
+            document.documentElement.setAttribute('data-theme', valid);
+            localStorage.setItem('studio-theme', valid);
         },
 
         destroy() {

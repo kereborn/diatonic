@@ -1,8 +1,9 @@
 @layer components {
     .split-key {
-        --key-size: 3.5rem;
-        --ring-width: 2px;
+        --key-size: 4.75rem;
+        --ring-width: 5px;
         --key-offset-y: 0px;
+        --split-divider-width: 2px;
 
         --top-bg: #f59e0b;
         --top-fg: #1c1917;
@@ -21,7 +22,7 @@
         height: var(--key-size);
         padding: 0;
         border-radius: 9999px;
-        border: 1px solid var(--top-border);
+        border: 2px solid var(--top-border);
         overflow: hidden;
         touch-action: none;
         user-select: none;
@@ -34,7 +35,8 @@
     }
 
     .split-key[data-group="bass"] {
-        --key-size: 4rem;
+        --key-size: 5.25rem;
+        --ring-width: 6px;
 
         --top-bg: #0d9488;
         --top-fg: #f0fdfa;
@@ -60,8 +62,8 @@
         justify-content: center;
         flex: 1 1 50%;
         width: 100%;
-        font-size: 0.72rem;
-        font-weight: 600;
+        font-size: 0.875rem;
+        font-weight: 700;
         line-height: 1;
         pointer-events: none;
         transition: background-color 90ms ease, color 90ms ease, opacity 90ms ease;
@@ -70,7 +72,7 @@
     .split-key__half--top {
         background-color: color-mix(in srgb, var(--top-bg) 20%, transparent);
         color: #1c1917;
-        border-bottom: 1px solid color-mix(in srgb, var(--top-border) 45%, transparent);
+        border-bottom: var(--split-divider-width) solid color-mix(in srgb, var(--top-border) 60%, transparent);
     }
 
     .split-key__half--bottom {
@@ -97,4 +99,52 @@
         background-color: var(--bottom-bg);
         color: var(--bottom-fg);
     }
+
+    .split-key {
+        --key-size: 4.75rem;
+        --ring-width: 8px;
+        --key-offset-y: 0px;
+        --split-divider-width: 4px;
+
+        --top-bg: #f59e0b;
+        --top-fg: #1c1917;
+        --top-border: #d97706;
+        --top-ring: rgba(245, 158, 11, 0.65);
+
+        --bottom-bg: #fde68a;
+        --bottom-fg: #292524;
+        --bottom-border: #f59e0b;
+        --bottom-ring: rgba(253, 230, 138, 0.75);
+
+        border: 4px solid var(--top-border);
+    }
+
+    .split-key[data-group="bass"] {
+        --key-size: 5.25rem;
+        --ring-width: 9px;
+    }
+
+    .split-key__half--top {
+        border-bottom: var(--split-divider-width) solid color-mix(in srgb, var(--top-border) 85%, transparent);
+    }
+
+    .split-key.is-push {
+        border-width: 4px;
+        box-shadow: 0 0 0 var(--ring-width) var(--top-ring);
+    }
+
+    .split-key.is-pull {
+        border-width: 4px;
+        box-shadow: 0 0 0 var(--ring-width) var(--bottom-ring);
+    }
+
+    .split-key {
+        background-color: var(--key-surface);
+    }
+
+    .split-key__half--top,
+    .split-key__half--bottom {
+        color: var(--key-inactive-fg);
+    }
+
 }

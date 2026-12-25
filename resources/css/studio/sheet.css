@@ -60,4 +60,49 @@
         box-shadow: 0 0 0 2px #0f172a;
         background-color: #e2e8f0;
     }
+
+    .sheet-panel {
+        background-color: var(--studio-surface);
+        border-color: var(--studio-border);
+    }
+
+    /* Invert abcjs SVG strokes/text cleanly in dark mode */
+    [data-theme="dark"] .sheet-canvas svg {
+        filter: invert(0.92) hue-rotate(180deg);
+    }
+
+    @media (prefers-color-scheme: dark) {
+        [data-theme="system"] .sheet-canvas svg {
+            filter: invert(0.92) hue-rotate(180deg);
+        }
+    }
+
+    .tab-cell {
+        background-color: var(--studio-surface);
+        border-color: var(--studio-border-strong);
+    }
+
+    .tab-cell__note {
+        color: var(--studio-text);
+    }
+
+    .tab-cell__code {
+        color: var(--studio-text-subtle);
+    }
+
+    .tab-cell.is-push {
+        border-color: var(--tab-push-border);
+        background-color: var(--tab-push-bg);
+    }
+
+    .tab-cell.is-pull {
+        border-color: var(--tab-pull-border);
+        background-color: var(--tab-pull-bg);
+    }
+
+    .tab-cell.is-playing {
+        box-shadow: 0 0 0 2px var(--tab-playing-ring);
+        background-color: var(--tab-playing-bg);
+    }
+
 }

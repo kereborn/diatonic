@@ -25,4 +25,15 @@
         font-weight: 500;
         color: #dc2626;
     }
+
+    .abc-editor__textarea {
+        background-color: var(--studio-editor-bg);
+        border-color: var(--studio-border-strong);
+        color: var(--studio-text);
+    }
+
+    .abc-editor__error {
+        color: var(--studio-error);
+    }
+
 }

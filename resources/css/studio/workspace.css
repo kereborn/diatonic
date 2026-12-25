@@ -139,4 +139,41 @@
         text-transform: uppercase;
         letter-spacing: 0.04em;
     }
+
+    .studio-shell {
+        background-color: var(--studio-bg);
+        color: var(--studio-text);
+    }
+
+    .studio-topbar,
+    .studio-controls-bar,
+    .studio-menu-bar,
+    .studio-panel {
+        background-color: var(--studio-surface);
+        border-color: var(--studio-border);
+    }
+
+    .studio-panel__title {
+        color: var(--studio-text-muted);
+    }
+
+    .studio-btn,
+    .studio-input,
+    .studio-select {
+        background-color: var(--studio-surface);
+        border-color: var(--studio-border-strong);
+        color: var(--studio-text);
+    }
+
+    .studio-btn:hover:not(:disabled) {
+        background-color: var(--studio-surface-muted);
+    }
+
+    .studio-btn[aria-pressed="true"],
+    .studio-btn--active {
+        background-color: var(--studio-active-bg);
+        border-color: var(--studio-active-bg);
+        color: var(--studio-active-fg);
+    }
+
 }

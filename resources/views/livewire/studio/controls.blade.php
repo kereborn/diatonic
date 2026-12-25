@@ -1,20 +1,18 @@
 <div class="studio-controls-bar no-print">
     <label class="studio-field">
-        <span>Topology</span>
-        <select wire:model.live="topology" class="studio-select">
-            <option value="2-row">2-Row</option>
-            <option value="3-row">3-Row</option>
-            <option value="hex">Hex Stagger</option>
-        </select>
-    </label>
-
-    <label class="studio-field">
         <span>Tuning</span>
         <select wire:model.live="tuning" class="studio-select">
-            <option value="GC">G/C</option>
-            <option value="DG">D/G</option>
-            <option value="CF">C/F</option>
-            <option value="AD">A/D</option>
+            <option value="GC">G/C (10-10)</option>
+            <option value="AD">A/D (10-10)</option>
+            <option value="GC#_MP_KoenDaamen">G/C# MP (Koen Daamen)</option>
+            <option value="GCF_12_11_10">G/C/F (12-11-10)</option>
+            <option value="GC#_11_10_2">G/C# (11-10-2)</option>
+            <option value="GC#_MP_MilleretPignol">G/C# MP (Milleret Pignol)</option>
+            <option value="DGCF_11_12_11_10">D/G/C/F (11-12-11-10)</option>
+            <option value="ADGC_11_12_11_10">A/D/G/C (11-12-11-10)</option>
+            <option value="GC_11_10">G/C (11-10)</option>
+            <option value="DG_11_10">D/G (11-10)</option>
+            <option value="AD_11_10">A/D (11-10)</option>
         </select>
     </label>
 

@@ -24,4 +24,22 @@
             box-shadow: none;
         }
     }
+    @layer components {
+        @media print {
+            :root,
+            [data-theme="dark"],
+            [data-theme="system"] {
+                color-scheme: light;
+                --studio-bg: #ffffff;
+                --studio-surface: #ffffff;
+                --studio-text: #0f172a;
+                --studio-text-subtle: #475569;
+            }
+
+            .sheet-canvas svg {
+                filter: none !important;
+            }
+        }
+    }
+
 }
