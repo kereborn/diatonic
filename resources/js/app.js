@@ -1,4 +1,4 @@
-import { registerStudioEngine } from './studio-engine';
+import { registerStudioEngine } from './studio/studio-engine.js';
 import './accordion-audio';
 
 registerStudioEngine();

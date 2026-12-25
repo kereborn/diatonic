@@ -8,8 +8,8 @@
     x-effect="sync({
         abc: @js($abcSource),
         events: @js($tablatureEvents),
-        bpm: @js($bpm),
     })"
+
 >
     <div class="studio-topbar">
         @include('livewire.studio.menu-bar')
@@ -18,29 +18,47 @@
             <div class="studio-transport" role="group" aria-label="Playback transport">
                 <button
                     type="button"
-                    class="menu-toggle studio-transport-btn"
+                    class="studio-transport-btn"
+                    aria-label="Play"
+                    title="Play"
                     @click="play()"
-                    :aria-pressed="isPlaying"
-                    :disabled="isPlaying"
+                    :aria-pressed="Boolean(isPlaying)"
+                    :disabled="Boolean(isPlaying)"
                 >
-                    Play
+                    <svg class="studio-transport-icon" viewBox="0 0 16 16" aria-hidden="true">
+                        <path d="M4 2.75a.75.75 0 0 1 1.14-.64l8 5.25a.75.75 0 0 1 0 1.28l-8 5.25A.75.75 0 0 1 4 13.25v-10.5Z" fill="currentColor" />
+                    </svg>
+                    <span class="studio-transport-label">Play</span>
                 </button>
+
                 <button
                     type="button"
-                    class="menu-toggle studio-transport-btn"
+                    class="studio-transport-btn"
+                    aria-label="Pause"
+                    title="Pause"
                     @click="pause()"
-                    :aria-pressed="isPaused"
+                    :aria-pressed="Boolean(isPaused)"
                     :disabled="!isPlaying"
                 >
-                    Pause
+                    <svg class="studio-transport-icon" viewBox="0 0 16 16" aria-hidden="true">
+                        <rect x="3.25" y="2.5" width="3.25" height="11" rx="0.75" fill="currentColor" />
+                        <rect x="9.5" y="2.5" width="3.25" height="11" rx="0.75" fill="currentColor" />
+                    </svg>
+                    <span class="studio-transport-label">Pause</span>
                 </button>
+
                 <button
                     type="button"
-                    class="menu-toggle studio-transport-btn"
+                    class="studio-transport-btn"
+                    aria-label="Stop"
+                    title="Stop"
                     @click="stop()"
                     :disabled="!isPlaying && !isPaused"
                 >
-                    Stop
+                    <svg class="studio-transport-icon" viewBox="0 0 16 16" aria-hidden="true">
+                        <rect x="3" y="3" width="10" height="10" rx="1" fill="currentColor" />
+                    </svg>
+                    <span class="studio-transport-label">Stop</span>
                 </button>
             </div>
 
@@ -51,11 +69,11 @@
                     min="30"
                     max="300"
                     step="1"
-                    x-model.number="bpm"
-                    @input="setBpm(bpm)"
-                    @change="setBpm(bpm)"
+                    :value="bpm"
+                    @change="setBpm($event.currentTarget.value)"
                 >
             </label>
+
         </div>
     </div>
 

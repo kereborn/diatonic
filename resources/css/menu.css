@@ -22,17 +22,61 @@
 .studio-transport {
     display: inline-flex;
     align-items: center;
-    gap: 0.35rem;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 6px;
+    background: rgba(255, 255, 255, 0.04);
+    overflow: hidden;
+}
+
+.studio-transport-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.4rem 0.7rem;
+    border: 0;
+    border-right: 1px solid rgba(255, 255, 255, 0.12);
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-size: 0.85rem;
+    line-height: 1;
+    cursor: pointer;
+    transition: background-color 120ms ease, color 120ms ease;
+}
+
+.studio-transport-btn:last-child {
+    border-right: 0;
+}
+
+.studio-transport-btn:hover:not(:disabled) {
+    background: rgba(255, 255, 255, 0.12);
+}
+
+.studio-transport-btn:active:not(:disabled) {
+    background: rgba(255, 255, 255, 0.18);
+}
+
+.studio-transport-btn:focus-visible {
+    outline: 2px solid #38bdf8;
+    outline-offset: -2px;
 }
 
 .studio-transport-btn[aria-pressed="true"] {
-    outline: 1px solid currentColor;
+    background: rgba(34, 197, 94, 0.2);
+    color: #86efac;
 }
 
 .studio-transport-btn:disabled {
-    opacity: 0.45;
-    cursor: default;
+    opacity: 0.4;
+    cursor: not-allowed;
 }
+
+.studio-transport-icon {
+    width: 0.9rem;
+    height: 0.9rem;
+    flex: 0 0 auto;
+}
+
 
 .menu-toggle[aria-pressed="false"] {
     opacity: 0.55;
