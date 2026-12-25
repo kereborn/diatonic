@@ -38,17 +38,18 @@ R:Polska
 O:Älvdalen, Dalarna
 K:Dm
 V:1
-x4 x (^c |: (3!4![A,2A2]) [A,2A2] ^c2 [A,A]c | (3!4![A,2A2] [A,2A2] ^c2 [A,A]c | e2 (g/a/)g/e/ f>g | (Tfe) (d^c) d>e |
-f2 (f/a/)f/d/ e>^c | (3!4![A,2A2] [A,2A2] ^c2 [A,A]c | (3!4![A,2A2] [A,2A2] ^c2 [A,A]c | e2 (g/a/)g/e/ f>g | (Tfe) (d^c) d>e |
-f2 (f/a/)f/d/ e>^c |1 d2 d3 ^c :|2 d2 d4 |: (3a2 (a2 =b2) a>g | e2 (g/a/)g/e/ f>g |
-(3a2 (a2 c'2) a>g | e2 (g/a/)g/e/ f>g | (Tfe) (d^c) d>e | f2 (f/a/)f/d/ e>^c | (3!4![A,2A2] [A,2A2] ^c2 [A,A]c |
-(3!4![A,2A2] [A,2A2] ^c2 [A,A]c | e2 (g/a/)g/e/ f>g | (Tfe) (d^c) d>e | f2 (f/a/)f/d/ e>^c | d2 d4 :|
+x4 x (^c |: "A7" (3!4![A,2A2]) [A,2A2] ^c2 [A,A]c | "A7" (3!4![A,2A2] [A,2A2] ^c2 [A,A]c | "A7" e2 (g/a/)g/e/ "Dm" f>g | "Dm" (Tfe) "A7" (d^c) "Dm" d>e |
+"Dm" f2 (f/a/)f/d/ "A7" e>^c | "A7" (3!4![A,2A2] [A,2A2] ^c2 [A,A]c | "A7" (3!4![A,2A2] [A,2A2] ^c2 [A,A]c | "A7" e2 (g/a/)g/e/ "Dm" f>g | "Dm" (Tfe) "A7" (d^c) "Dm" d>e |
+"Dm" f2 (f/a/)f/d/ "A7" e>^c |1 "Dm" d2 d3 ^c :|2 "Dm" d2 d4 |: "Dm" (3a2 (a2 =b2) a>g | "A7" e2 (g/a/)g/e/ "Dm" f>g |
+"Dm" (3a2 (a2 c'2) a>g | "A7" e2 (g/a/)g/e/ "Dm" f>g | "Dm" (Tfe) "A7" (d^c) "Dm" d>e | "Dm" f2 (f/a/)f/d/ "A7" e>^c | "A7" (3!4![A,2A2] [A,2A2] ^c2 [A,A]c |
+"A7" (3!4![A,2A2] [A,2A2] ^c2 [A,A]c | "A7" e2 (g/a/)g/e/ "Dm" f>g | "Dm" (Tfe) "A7" (d^c) "Dm" d>e | "Dm" f2 (f/a/)f/d/ "A7" e>^c | "Dm" d2 d4 :|
 V:5
 x6 |: (3[E2A2] E2 A2 E>A | (3[E2A2] E2 A2 E>A | ^c2 e/f/e/c/ d>c | Tdc AG F>G |
 A2 A/d/A/G/ A>G | (3[E2A2] E2 A2 E>A | (3[E2A2] E2 A2 E>A | ^c2 e/f/e/c/ d>c | Tdc AG F>G |
 A2 A/d/A/G/ A>G | F2 F3 z :| F2 F4 |: (3f2 f2 g2 f>e | ^c2 e/f/e/c/ d>e |
 (3f2 f2 a2 f>e | ^c2 e/f/e/c/ d>c | Tdc AG F>G | A2 A/d/A/G/ A>G | (3[E2A2] E2 A2 E>A |
 (3[E2A2] E2 A2 E>A | ^c2 e/f/e/c/ d>c | Tdc AG F>G | A2 A/d/A/G/ A>G | F2 F4 :|
+
 ABC;
 
     public function mount(): void

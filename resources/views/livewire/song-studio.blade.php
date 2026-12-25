@@ -69,11 +69,11 @@
                     min="30"
                     max="300"
                     step="1"
-                    x-model.number="bpm"
-                    @input="setBpm(bpm)"
-                    @change="setBpm(bpm)"
+                    :value="bpm"
+                    @change="setBpm($event.currentTarget.value)"
                 >
             </label>
+
         </div>
     </div>
 

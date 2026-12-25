@@ -15,11 +15,56 @@ function clampBpm(value, fallback = DEFAULT_BPM) {
     return Math.min(MAX_BPM, Math.max(MIN_BPM, Math.round(parsed)));
 }
 
+function positiveNumber(value) {
+    const parsed = Number(value);
+    return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
+}
+
+function resolveEventBeats(ev) {
+    if (!ev || typeof ev !== 'object') {
+        return 1;
+    }
+
+    const explicitBeats = positiveNumber(ev.beats ?? ev.durationBeats);
+    if (explicitBeats !== null) {
+        return explicitBeats;
+    }
+
+    const notes = Array.isArray(ev.notes) ? ev.notes : [];
+    let maxNoteBeats = 0;
+    for (const note of notes) {
+        const b = positiveNumber(note?.beats ?? note?.durationBeats);
+        if (b !== null && b > maxNoteBeats) {
+            maxNoteBeats = b;
+        }
+    }
+    if (maxNoteBeats > 0) {
+        return maxNoteBeats;
+    }
+
+    return positiveNumber(ev.duration ?? ev.length) ?? 1;
+}
+
+function resolveNoteDurationMs(note, eventBeats, bpm, gateRatio = 0.9) {
+    const beatMs = 60_000 / bpm;
+    const directMs = positiveNumber(note?.durationMs);
+    if (directMs !== null) {
+        return Math.max(50, Math.round(directMs));
+    }
+
+    const noteBeats = positiveNumber(note?.beats ?? note?.durationBeats ?? note?.duration);
+    const beats = noteBeats ?? eventBeats;
+    const rawMs = beats * beatMs;
+    const gatedMs = note?.tie ? rawMs : rawMs * gateRatio;
+
+    return Math.max(50, Math.round(gatedMs));
+}
+
 let activeRunner = null;
 
 function stopActiveRunner() {
     if (activeRunner?.timer !== null && activeRunner?.timer !== undefined) {
-        window.clearInterval(activeRunner.timer);
+        window.clearTimeout(activeRunner.timer);
     }
     activeRunner = null;
 }
@@ -31,10 +76,14 @@ function broadcastState(state) {
 }
 
 export function createStudioEngine(initial = {}) {
+    const initialBpm = clampBpm(initial.bpm, DEFAULT_BPM);
+
     return {
         abc: initial.abc ?? '',
         events: Array.isArray(initial.events) ? initial.events : [],
-        bpm: clampBpm(initial.bpm, DEFAULT_BPM),
+        bpm: initialBpm,
+        _serverBpm: initialBpm,
+        _bpmDirty: false,
         isPlaying: false,
         isPaused: false,
         activeIndex: null,
@@ -48,7 +97,11 @@ export function createStudioEngine(initial = {}) {
                 const detail = event.detail || {};
                 if (detail.abc !== undefined) this.abc = detail.abc;
                 if (Array.isArray(detail.events)) this.events = detail.events;
-                if (detail.bpm !== undefined) this.bpm = clampBpm(detail.bpm, this.bpm);
+                if (detail.bpm !== undefined) {
+                    this.bpm = clampBpm(detail.bpm, this.bpm);
+                    this._serverBpm = this.bpm;
+                    this._bpmDirty = false;
+                }
                 if (typeof detail.isPlaying === 'boolean') this.isPlaying = detail.isPlaying;
                 if (typeof detail.isPaused === 'boolean') this.isPaused = detail.isPaused;
                 if ('activeIndex' in detail) this.activeIndex = detail.activeIndex;
@@ -75,6 +128,7 @@ export function createStudioEngine(initial = {}) {
             this._tempoHandler = (event) => {
                 if (event.detail?.bpm !== undefined) {
                     this.bpm = clampBpm(event.detail.bpm, this.bpm);
+                    this._bpmDirty = true;
                 }
             };
 
@@ -121,7 +175,6 @@ export function createStudioEngine(initial = {}) {
 
             if (next.bpm !== undefined) {
                 const incomingBpm = clampBpm(next.bpm, this.bpm);
-                // Only adopt server BPM when Livewire explicitly changes it.
                 if (incomingBpm !== this._serverBpm) {
                     this._serverBpm = incomingBpm;
                     this._bpmDirty = false;
@@ -142,7 +195,6 @@ export function createStudioEngine(initial = {}) {
             }
 
             const bpm = clampBpm(this.bpm, DEFAULT_BPM);
-            const stepMs = Math.max(80, Math.round((60 / bpm) * 1000));
             const startIndex = this._resumeIndex ?? this.activeIndex ?? 0;
             this._resumeIndex = null;
 
@@ -151,17 +203,25 @@ export function createStudioEngine(initial = {}) {
                 bpm,
                 isPlaying: true,
                 isPaused: false,
-                activeIndex: Math.min(startIndex, events.length - 1),
+                activeIndex: Math.min(Math.max(0, startIndex), events.length - 1),
                 timer: null,
             };
             activeRunner = runner;
+
+            const scheduleNext = (delayMs) => {
+                if (!activeRunner || activeRunner !== runner || !runner.isPlaying) {
+                    return;
+                }
+                runner.timer = window.setTimeout(step, Math.max(20, delayMs));
+            };
 
             const step = () => {
                 if (!activeRunner || activeRunner !== runner || !runner.isPlaying) {
                     return;
                 }
 
-                if (runner.activeIndex >= runner.events.length) {
+                const currentEvents = runner.events;
+                if (runner.activeIndex >= currentEvents.length) {
                     this.stop();
                     return;
                 }
@@ -169,19 +229,27 @@ export function createStudioEngine(initial = {}) {
                 const currentIndex = runner.activeIndex;
                 this.activeIndex = currentIndex;
 
-                const ev = runner.events[currentIndex];
-                const first = ev?.notes?.[0];
-                if (first?.note && window.diatonicPlayer?.playNote) {
-                    window.diatonicPlayer.playNote(
-                        first.note,
-                        first.direction || 'push',
-                        Math.min(stepMs, 450),
-                    );
+                const ev = currentEvents[currentIndex];
+                const beats = resolveEventBeats(ev);
+                const stepMs = Math.max(60, Math.round(beats * (60_000 / runner.bpm)));
+
+                const notes = Array.isArray(ev?.notes) ? ev.notes : [];
+                if (window.diatonicPlayer?.playNote && notes.length > 0) {
+                    for (const note of notes) {
+                        const token = note?.note ?? note?.chord;
+                        if (!token || token === '—') continue;
+                        const durationMs = resolveNoteDurationMs(note, beats, runner.bpm);
+                        window.diatonicPlayer.playNote(
+                            token,
+                            note.direction || 'push',
+                            durationMs,
+                        );
+                    }
                 }
 
                 broadcastState({
                     abc: this.abc,
-                    events: runner.events,
+                    events: currentEvents,
                     bpm: runner.bpm,
                     isPlaying: true,
                     isPaused: false,
@@ -189,10 +257,10 @@ export function createStudioEngine(initial = {}) {
                 });
 
                 runner.activeIndex = currentIndex + 1;
+                scheduleNext(stepMs);
             };
 
             step();
-            runner.timer = window.setInterval(step, stepMs);
         },
 
         play() {
