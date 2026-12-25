@@ -1,0 +1,24 @@
+@layer components {
+    .is-labels-hidden .split-key__half {
+        color: transparent;
+    }
+
+    .is-highlights-hidden .split-key.is-push,
+    .is-highlights-hidden .split-key.is-pull {
+        box-shadow: none;
+    }
+
+    .is-highlights-hidden .split-key.is-push .split-key__half--top {
+        background-color: color-mix(in srgb, var(--top-bg) 20%, transparent);
+        color: #1c1917;
+    }
+
+    .is-highlights-hidden .split-key.is-pull .split-key__half--bottom {
+        background-color: color-mix(in srgb, var(--bottom-bg) 20%, transparent);
+        color: #1c1917;
+    }
+
+    .is-labels-hidden.is-highlights-hidden .split-key__half {
+        color: transparent;
+    }
+}

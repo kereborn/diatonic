@@ -1,0 +1,27 @@
+@layer components {
+    @media print {
+        .studio-topbar,
+        .studio-controls-bar,
+        .studio-menu-bar,
+        .studio-triptych,
+        .abc-editor-panel,
+        .no-print {
+            display: none !important;
+        }
+
+        .studio-shell {
+            padding: 0;
+            background-color: #ffffff;
+        }
+
+        .sheet-panel {
+            border: none;
+            padding: 0;
+            box-shadow: none;
+        }
+
+        .tab-cell.is-playing {
+            box-shadow: none;
+        }
+    }
+}

@@ -1,0 +1,100 @@
+@layer components {
+    .split-key {
+        --key-size: 3.5rem;
+        --ring-width: 2px;
+        --key-offset-y: 0px;
+
+        --top-bg: #f59e0b;
+        --top-fg: #1c1917;
+        --top-border: #d97706;
+        --top-ring: rgba(245, 158, 11, 0.55);
+
+        --bottom-bg: #fde68a;
+        --bottom-fg: #292524;
+        --bottom-border: #f59e0b;
+        --bottom-ring: rgba(253, 230, 138, 0.65);
+
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        width: var(--key-size);
+        height: var(--key-size);
+        padding: 0;
+        border-radius: 9999px;
+        border: 1px solid var(--top-border);
+        overflow: hidden;
+        touch-action: none;
+        user-select: none;
+        -webkit-user-select: none;
+        transform: translateY(var(--key-offset-y));
+        box-shadow: 0 0 0 0 transparent;
+        transition: box-shadow 90ms ease, transform 90ms ease;
+        cursor: pointer;
+        background-color: #ffffff;
+    }
+
+    .split-key[data-group="bass"] {
+        --key-size: 4rem;
+
+        --top-bg: #0d9488;
+        --top-fg: #f0fdfa;
+        --top-border: #0f766e;
+        --top-ring: rgba(13, 148, 136, 0.55);
+
+        --bottom-bg: #7c3aed;
+        --bottom-fg: #f5f3ff;
+        --bottom-border: #6d28d9;
+        --bottom-ring: rgba(124, 58, 237, 0.55);
+    }
+
+    .split-key--empty {
+        opacity: 0.22;
+        cursor: default;
+        pointer-events: none;
+        box-shadow: none;
+    }
+
+    .split-key__half {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex: 1 1 50%;
+        width: 100%;
+        font-size: 0.72rem;
+        font-weight: 600;
+        line-height: 1;
+        pointer-events: none;
+        transition: background-color 90ms ease, color 90ms ease, opacity 90ms ease;
+    }
+
+    .split-key__half--top {
+        background-color: color-mix(in srgb, var(--top-bg) 20%, transparent);
+        color: #1c1917;
+        border-bottom: 1px solid color-mix(in srgb, var(--top-border) 45%, transparent);
+    }
+
+    .split-key__half--bottom {
+        background-color: color-mix(in srgb, var(--bottom-bg) 20%, transparent);
+        color: #1c1917;
+    }
+
+    .split-key.is-push {
+        border-color: var(--top-border);
+        box-shadow: 0 0 0 var(--ring-width) var(--top-ring);
+    }
+
+    .split-key.is-push .split-key__half--top {
+        background-color: var(--top-bg);
+        color: var(--top-fg);
+    }
+
+    .split-key.is-pull {
+        border-color: var(--bottom-border);
+        box-shadow: 0 0 0 var(--ring-width) var(--bottom-ring);
+    }
+
+    .split-key.is-pull .split-key__half--bottom {
+        background-color: var(--bottom-bg);
+        color: var(--bottom-fg);
+    }
+}
