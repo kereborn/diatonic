@@ -1,6 +1,62 @@
 import { attachGlobalPlayer, downloadMidi } from './audio.js';
 import { createSplitKeyBankState } from '../components/split-key-bank.js';
 
+const ENHARMONIC_ROOTS = {
+    Db: 'C#',
+    Eb: 'D#',
+    Gb: 'F#',
+    Ab: 'G#',
+    Bb: 'A#',
+    'E#': 'F',
+    'B#': 'C',
+    Cb: 'B',
+    Fb: 'E',
+};
+
+function normalizeGroup(raw) {
+    const v = String(raw ?? 'treble').trim().toLowerCase();
+    if (v === 'bass' || v === 'left' || v === 'l' || v === 'chord' || v === 'chords') {
+        return 'bass';
+    }
+    return 'treble';
+}
+
+function normalizeDirection(raw) {
+    const v = String(raw ?? 'push').trim().toLowerCase();
+    if (v === 'pull' || v === 'close' || v === 'out' || v === '-') {
+        return 'pull';
+    }
+    return 'push';
+}
+
+function parseRatioToken(token) {
+    if (typeof token !== 'string') {
+        return null;
+    }
+    const m = token.trim().match(/^(\d+)\s*\/\s*(\d+)$/);
+    if (!m) {
+        return null;
+    }
+    const num = Number(m[1]);
+    const den = Number(m[2]);
+    return Number.isFinite(num) && Number.isFinite(den) && den > 0 ? num / den : null;
+}
+
+function parseBeatValue(raw, fallback = 1) {
+    if (typeof raw === 'number') {
+        return Number.isFinite(raw) && raw > 0 ? raw : fallback;
+    }
+    if (typeof raw === 'string') {
+        const ratio = parseRatioToken(raw);
+        if (ratio !== null) {
+            return ratio;
+        }
+        const num = Number(raw.trim());
+        return Number.isFinite(num) && num > 0 ? num : fallback;
+    }
+    return fallback;
+}
+
 export function studioEngine(initial = {}) {
     const player = attachGlobalPlayer();
     const bankState = createSplitKeyBankState(player);
@@ -15,7 +71,7 @@ export function studioEngine(initial = {}) {
         _serverBpm: Number(initial.bpm) || 120,
         _bpmDirty: false,
         bellowsDirection: initial.bellowsDirection ?? 'push',
-        keyOrientation: 'horizontal', // 'horizontal' | 'vertical'
+        keyOrientation: 'horizontal',
 
         isPlaying: false,
         isPaused: false,
@@ -26,7 +82,12 @@ export function studioEngine(initial = {}) {
         _sheetVisualObj: null,
         _lastRenderedAbc: null,
         _onLivewireUpdate: null,
+        _keyById: new Map(),
+        _keyByPitch: new Map(),
 
+        _timelineOffsets: [],
+        _timelineStartPerf: 0,
+        _timelineStartBeat: 0,
 
         visibility: {
             treble: true,
@@ -40,15 +101,24 @@ export function studioEngine(initial = {}) {
         init() {
             this.initBank();
             this.setTheme(this.theme);
+            this.rebuildKeyIndex();
 
             this.$nextTick(() => {
+                this.rebuildKeyIndex();
                 this.renderSheet(this.abc, { force: true });
                 this.emitVisibility();
             });
 
-            this._onLivewireUpdate = () => this.scheduleSheetRender(this.abc, { force: true });
+            this._onLivewireUpdate = () => {
+                window.requestAnimationFrame(() => {
+                    this.rebuildKeyIndex();
+                    this._indexSheetNotes();
+                });
+                this.scheduleSheetRender(this.abc, { force: true });
+            };
             window.addEventListener('livewire:navigated', this._onLivewireUpdate);
             document.addEventListener('livewire:morph', this._onLivewireUpdate);
+            document.addEventListener('livewire:morphed', this._onLivewireUpdate);
         },
 
         setTheme(mode) {
@@ -56,10 +126,6 @@ export function studioEngine(initial = {}) {
             this.theme = valid;
             document.documentElement.setAttribute('data-theme', valid);
             localStorage.setItem('studio-theme', valid);
-        },
-
-        _handleLivewireUpdate() {
-            this.scheduleSheetRender(this.abc, { force: true });
         },
 
         destroy() {
@@ -72,8 +138,106 @@ export function studioEngine(initial = {}) {
             if (this._onLivewireUpdate) {
                 window.removeEventListener('livewire:navigated', this._onLivewireUpdate);
                 document.removeEventListener('livewire:morph', this._onLivewireUpdate);
+                document.removeEventListener('livewire:morphed', this._onLivewireUpdate);
                 this._onLivewireUpdate = null;
             }
+        },
+
+        normalizePitchToken(pitch) {
+            if (typeof pitch !== 'string') {
+                return '';
+            }
+            const trimmed = pitch
+                .replace(/\u266f/g, '#')
+                .replace(/\u266d/g, 'b')
+                .trim();
+            if (!trimmed) {
+                return '';
+            }
+            const match = trimmed.match(/^([A-Ga-g])([#b]?)(-?\d+)$/);
+            if (!match) {
+                return trimmed;
+            }
+            const root = `${match[1].toUpperCase()}${match[2]}`;
+            const normalizedRoot = ENHARMONIC_ROOTS[root] ?? root;
+            return `${normalizedRoot}${match[3]}`;
+        },
+
+        rebuildKeyIndex() {
+            const byId = new Map();
+            const byPitch = new Map();
+            const buttons = document.querySelectorAll('button.split-key[data-key]');
+
+            for (const btn of buttons) {
+                if (btn.dataset.empty === 'true') {
+                    continue;
+                }
+                const key = (btn.dataset.key ?? btn.id ?? '').trim();
+                if (!key) {
+                    continue;
+                }
+                const group = normalizeGroup(btn.dataset.group);
+                const kind = btn.dataset.kind ?? 'note';
+                const top = (btn.dataset.top ?? '').trim();
+                const bottom = (btn.dataset.bottom ?? '').trim();
+
+                byId.set(key, { key, group, kind, top, bottom, el: btn });
+
+                const addPitch = (dir, raw) => {
+                    const norm = this.normalizePitchToken(raw);
+                    if (!norm) {
+                        return;
+                    }
+                    const pKey = `${group}:${dir}:${norm}`;
+                    const list = byPitch.get(pKey) ?? [];
+                    if (!list.includes(key)) {
+                        list.push(key);
+                    }
+                    byPitch.set(pKey, list);
+                };
+
+                addPitch('push', top);
+                addPitch('pull', bottom);
+            }
+
+            this._keyById = byId;
+            this._keyByPitch = byPitch;
+        },
+
+        resolveKeysForNote(note) {
+            const dir = normalizeDirection(note?.direction);
+            const group = normalizeGroup(note?.voice ?? note?.group);
+            const kind = note?.kind ?? 'note';
+            const rawPitch = String(note?.note ?? note?.value ?? '').trim();
+            const normPitch = this.normalizePitchToken(rawPitch);
+
+            if (this._keyById.size === 0) {
+                this.rebuildKeyIndex();
+            }
+
+            let matchedKeys = [];
+            if (normPitch) {
+                matchedKeys = [...(this._keyByPitch.get(`${group}:${dir}:${normPitch}`) ?? [])];
+                if (matchedKeys.length === 0) {
+                    const otherDir = dir === 'push' ? 'pull' : 'push';
+                    matchedKeys = [...(this._keyByPitch.get(`${group}:${otherDir}:${normPitch}`) ?? [])];
+                }
+            }
+
+            if (matchedKeys.length === 0 && kind === 'chord' && note?.key) {
+                const candidateKey = String(note.key).trim();
+                if (this._keyById.has(candidateKey) || document.getElementById(candidateKey)) {
+                    matchedKeys = [candidateKey];
+                }
+            }
+
+            return {
+                keys: matchedKeys,
+                dir,
+                group,
+                kind,
+                value: rawPitch,
+            };
         },
 
         sync(payload = {}) {
@@ -85,6 +249,7 @@ export function studioEngine(initial = {}) {
 
             if (Array.isArray(payload.events)) {
                 this.events = payload.events;
+                this._rebuildTimelineOffsets();
             }
 
             if (payload.bpm !== undefined && payload.bpm !== null) {
@@ -98,6 +263,8 @@ export function studioEngine(initial = {}) {
                     }
                 }
             }
+
+            this.$nextTick(() => this.rebuildKeyIndex());
 
             window.dispatchEvent(new CustomEvent('studio-engine-sync', {
                 detail: { abc: this.abc, events: this.events, bpm: this.bpm },
@@ -113,7 +280,13 @@ export function studioEngine(initial = {}) {
         },
 
         setBpm(rawValue) {
-            this.bpm = this._clampBpm(rawValue);
+            const nextBpm = this._clampBpm(rawValue);
+            if (this.isPlaying && this.activeIndex >= 0) {
+                const currentBeat = this._timelineOffsets[this.activeIndex]?.startBeat ?? 0;
+                this._timelineStartPerf = performance.now();
+                this._timelineStartBeat = currentBeat;
+            }
+            this.bpm = nextBpm;
             this._bpmDirty = true;
         },
 
@@ -121,16 +294,38 @@ export function studioEngine(initial = {}) {
             if (!ev || typeof ev !== 'object') {
                 return 1;
             }
+            const mult = parseBeatValue(ev.tupletMultiplier ?? ev.tuplet?.multiplier, 1);
             const notes = Array.isArray(ev.notes) ? ev.notes : [];
-            const maxNoteBeats = notes.reduce((m, n) => Math.max(m, Number(n?.beats) || 0), 0);
-            const candidate = ev.beats
+            const maxNoteBeats = notes.reduce((m, n) => {
+                const b = parseBeatValue(n?.beats, 0);
+                return Math.max(m, b);
+            }, 0);
+
+            const rawCandidate = ev.beats
                 ?? ev.durationBeats
                 ?? (maxNoteBeats > 0 ? maxNoteBeats : null)
                 ?? ev.duration
                 ?? ev.length
                 ?? 1;
-            const parsed = Number(candidate);
-            return Number.isFinite(parsed) && parsed > 0 ? parsed : 1;
+
+            const baseBeats = parseBeatValue(rawCandidate, 1);
+            return ev.beats !== undefined || ev.durationBeats !== undefined
+                ? baseBeats
+                : baseBeats * mult;
+        },
+
+        _rebuildTimelineOffsets() {
+            const offsets = [];
+            let cursor = 0;
+
+            for (let i = 0; i < this.events.length; i++) {
+                const ev = this.events[i];
+                const beats = this.resolveEventBeats(ev);
+                offsets.push({ startBeat: cursor, beats, endBeat: cursor + beats });
+                cursor += beats;
+            }
+
+            this._timelineOffsets = offsets;
         },
 
         play() {
@@ -141,6 +336,8 @@ export function studioEngine(initial = {}) {
                 return;
             }
 
+            this.rebuildKeyIndex();
+            this._rebuildTimelineOffsets();
             this.clearScheduler();
             this.isPlaying = true;
             this.isPaused = false;
@@ -148,6 +345,10 @@ export function studioEngine(initial = {}) {
             const startIdx = this.activeIndex >= 0 && this.activeIndex < this.events.length
                 ? this.activeIndex
                 : 0;
+
+            const startBeat = this._timelineOffsets[startIdx]?.startBeat ?? 0;
+            this._timelineStartPerf = performance.now();
+            this._timelineStartBeat = startBeat;
 
             this._scheduleEvent(startIdx);
         },
@@ -159,6 +360,7 @@ export function studioEngine(initial = {}) {
             this.clearScheduler();
             this.isPaused = true;
             this.isPlaying = false;
+            this.clearPlaybackVoices();
             player.stopAll();
             this.clearSheetHighlight();
         },
@@ -168,6 +370,9 @@ export function studioEngine(initial = {}) {
             this.isPlaying = false;
             this.isPaused = false;
             this.activeIndex = -1;
+            this._timelineStartPerf = 0;
+            this._timelineStartBeat = 0;
+            this.clearPlaybackVoices();
             player.stopAll();
             this.clearSheetHighlight();
             this.setPlaybackHighlights({});
@@ -178,9 +383,16 @@ export function studioEngine(initial = {}) {
             if (!Number.isInteger(idx) || idx < 0 || idx >= this.events.length) {
                 return;
             }
+            this.rebuildKeyIndex();
+            this._rebuildTimelineOffsets();
             this.clearScheduler();
             this.isPlaying = true;
             this.isPaused = false;
+
+            const startBeat = this._timelineOffsets[idx]?.startBeat ?? 0;
+            this._timelineStartPerf = performance.now();
+            this._timelineStartBeat = startBeat;
+
             this._scheduleEvent(idx);
         },
 
@@ -197,33 +409,50 @@ export function studioEngine(initial = {}) {
                 return;
             }
 
+            if (this._timelineOffsets.length !== this.events.length) {
+                this._rebuildTimelineOffsets();
+            }
+
             this.activeIndex = index;
             const ev = this.events[index];
-            const beats = this.resolveEventBeats(ev);
-            const stepMs = Math.max(60, Math.round(beats * (60_000 / this.bpm)));
-            const gateMs = ev?.tie ? stepMs : Math.max(50, Math.round(stepMs * 0.88));
+            const slot = this._timelineOffsets[index] ?? { startBeat: 0, beats: 1, endBeat: 1 };
+            const msPerBeat = 60_000 / this.bpm;
+            const stepMs = Math.max(40, slot.beats * msPerBeat);
+            const gateMs = ev?.tie ? Math.round(stepMs) : Math.max(40, Math.round(stepMs * 0.88));
 
             const nextHighlights = {};
+            const voiceSpecs = [];
             const notes = Array.isArray(ev?.notes) ? ev.notes : [];
 
-            for (const note of notes) {
-                const dir = note.direction === 'pull' ? 'pull' : 'push';
-                if (note.key) {
-                    nextHighlights[note.key] = dir;
+            notes.forEach((note, nIdx) => {
+                const coupled = this.resolveKeysForNote(note);
+                for (const key of coupled.keys) {
+                    nextHighlights[key] = coupled.dir;
                 }
-                player.play(note.note ?? note.value ?? '', dir, {
-                    group: note.voice ?? note.group ?? 'treble',
-                    kind: note.kind ?? 'note',
-                    durationMs: gateMs,
-                });
-            }
+                if (coupled.value) {
+                    voiceSpecs.push({
+                        id: `${index}:${nIdx}:${coupled.keys[0] ?? coupled.group}`,
+                        value: coupled.value,
+                        direction: coupled.dir,
+                        group: coupled.group,
+                        kind: coupled.kind,
+                    });
+                }
+            });
 
             this.highlightSheetNote(index, notes);
             this.setPlaybackHighlights(nextHighlights);
+            this.setPlaybackVoices(voiceSpecs, gateMs);
+
+            const nextSlot = this._timelineOffsets[index + 1];
+            const targetBeat = nextSlot ? nextSlot.startBeat : slot.endBeat;
+            const targetElapsedMs = (targetBeat - this._timelineStartBeat) * msPerBeat;
+            const actualElapsedMs = performance.now() - this._timelineStartPerf;
+            const delayMs = Math.max(0, targetElapsedMs - actualElapsedMs);
 
             this._schedulerTimer = window.setTimeout(() => {
                 this._scheduleEvent(index + 1);
-            }, stepMs);
+            }, delayMs);
         },
 
         setPlaybackHighlights(nextMap = {}) {
@@ -306,10 +535,11 @@ export function studioEngine(initial = {}) {
 
             try {
                 target.innerHTML = '';
-                renderAbc(target, abcText, {
+                const visualObjs = renderAbc(target, abcText, {
                     responsive: 'resize',
                     add_classes: true,
                 });
+                this._sheetVisualObj = Array.isArray(visualObjs) ? visualObjs[0] ?? null : null;
                 this._indexSheetNotes();
             } catch (err) {
                 console.warn('[studioEngine] abcjs render failed', err);
@@ -337,7 +567,6 @@ export function studioEngine(initial = {}) {
                 groups.push(el);
             };
 
-            // Prefer abcjs visualObj note elemsets when present
             const lines = this._sheetVisualObj?.lines;
             if (Array.isArray(lines)) {
                 for (const line of lines) {
@@ -357,7 +586,6 @@ export function studioEngine(initial = {}) {
                 }
             }
 
-            // Fallback to DOM query if visualObj has no elemsets
             if (groups.length === 0) {
                 const candidates = svg.querySelectorAll(
                     'g.abcjs-note, g[class*="abcjs-n"], .abcjs-note_head'

@@ -85,6 +85,7 @@
                             :bottom-value="$key['bottomValue'] ?? ''"
                             :direction="$bellowsDirection"
                             :kind="$key['kind'] ?? 'note'"
+                            :wire:key="'treble-' . $tuning . '-' . $bellowsDirection . '-' . ($key['id'] ?? $rank . '-' . $index)"
                         />
                     @endforeach
                 </div>
@@ -121,6 +122,7 @@
                                     :bottom-value="$key['bottomValue'] ?? ''"
                                     :direction="$bellowsDirection"
                                     kind="note"
+                                    :wire:key="'bass-' . $tuning . '-' . $bellowsDirection . '-' . $key['id']"
                                 />
 
                             @endforeach

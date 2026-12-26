@@ -9,18 +9,19 @@ use Livewire\Component;
 class Workspace extends Component
 {
     public string $topology = '2-row';
-    public string $tuning = 'GC';
+    public string $tuning = 'GC#_MP_KoenDaamen';
     public string $bellowsDirection = 'push';
     public string $voiceMode = 'both';
-    public int $bpm = 120;
+    public int $bpm = 190;
 
     public string $abcSource = <<<'ABC'
-X:1
-T:Sample Phrase
-M:4/4
-L:1/4
-K:G
-G A B c|d2 B2|
+X: 1
+T: Frère Jacques
+M: 4/4
+L: 1/4
+K: C
+"C" C D E C | C D E C | E F "G" G2 | "C" E F "G" G2 |
+"C" G/A/ G/F/ E C | G/A/ G/F/ E C | C "G" G, "C" C2 | C "G" G, "C" C2 ||
 ABC;
 
     public array $topologyMeta = [
@@ -261,39 +262,23 @@ ABC;
 
     protected function parseAbc(): void
     {
-        $events = [];
-        $lines = preg_split('/\R/', $this->abcSource) ?: [];
-        $body = collect($lines)
-            ->reject(fn (string $line) => preg_match('/^[A-Za-z]:/', trim($line)))
-            ->implode(' ');
+        $compiler = app(\App\Services\Studio\AbcTablatureCompiler::class);
+        $mapBuilder = app(\App\Services\Studio\TuningPitchMapBuilder::class);
 
-        if (preg_match_all('/([_^=]?[A-Ga-g][,\']*)(\d*)/', $body, $matches, PREG_SET_ORDER)) {
-            foreach ($matches as $idx => $match) {
-                $rawNote = strtoupper($match[1][0] ?? 'C');
-                $octave = ctype_lower($match[1][0] ?? '') ? 5 : 4;
-                $beats = isset($match[2]) && $match[2] !== '' ? (float) $match[2] : 1.0;
+        $pitchMap = array_merge(
+            $mapBuilder->fromRows($this->trebleRows ?? [], 'treble'),
+            $mapBuilder->fromRows($this->bassRows ?? [], 'bass'),
+        );
 
-                $events[] = [
-                    'beats' => $beats,
-                    'tie' => false,
-                    'notes' => [
-                        [
-                            'key' => 'treble-row1-' . ($idx % 4),
-                            'voice' => 'treble',
-                            'kind' => 'note',
-                            'rank' => 'row1',
-                            'button' => ($idx % 4),
-                            'note' => "{$rawNote}{$octave}",
-                            'direction' => $this->bellowsDirection,
-                            'beats' => $beats,
-                        ],
-                    ],
-                ];
-            }
-        }
+        $compiled = $compiler->compile(
+            $this->abcSource,
+            $pitchMap,
+            $this->bellowsDirection ?: 'push',
+        );
 
-        $this->tablatureEvents = $events;
+        $this->tablatureEvents = $compiled['events'];
     }
+
 
     public function render()
     {
