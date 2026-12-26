@@ -21,8 +21,11 @@ export function studioEngine(initial = {}) {
         activeIndex: -1,
         _schedulerTimer: null,
         _abcRenderTimer: null,
+        _sheetNoteGroups: [],
+        _sheetVisualObj: null,
         _lastRenderedAbc: null,
         _onLivewireUpdate: null,
+
 
         visibility: {
             treble: true,
@@ -156,6 +159,7 @@ export function studioEngine(initial = {}) {
             this.isPaused = true;
             this.isPlaying = false;
             player.stopAll();
+            this.clearSheetHighlight();
         },
 
         stop() {
@@ -164,6 +168,7 @@ export function studioEngine(initial = {}) {
             this.isPaused = false;
             this.activeIndex = -1;
             player.stopAll();
+            this.clearSheetHighlight();
             this.setPlaybackHighlights({});
         },
 
@@ -212,6 +217,7 @@ export function studioEngine(initial = {}) {
                 });
             }
 
+            this.highlightSheetNote(index, notes);
             this.setPlaybackHighlights(nextHighlights);
 
             this._schedulerTimer = window.setTimeout(() => {
@@ -303,8 +309,91 @@ export function studioEngine(initial = {}) {
                     responsive: 'resize',
                     add_classes: true,
                 });
+                this._indexSheetNotes();
             } catch (err) {
                 console.warn('[studioEngine] abcjs render failed', err);
+            }
+        },
+
+        _indexSheetNotes() {
+            const svg = this.$refs?.sheetCanvas?.querySelector('svg');
+            if (!svg) {
+                this._sheetNoteGroups = [];
+                return;
+            }
+
+            const groups = [];
+            const seen = new Set();
+
+            const pushGroup = (el) => {
+                if (!el || seen.has(el)) {
+                    return;
+                }
+                if (el.classList?.contains('abcjs-rest') || el.closest?.('.abcjs-rest')) {
+                    return;
+                }
+                seen.add(el);
+                groups.push(el);
+            };
+
+            // Prefer abcjs visualObj note elemsets when present
+            const lines = this._sheetVisualObj?.lines;
+            if (Array.isArray(lines)) {
+                for (const line of lines) {
+                    for (const staff of line?.staff ?? []) {
+                        for (const voice of staff?.voices ?? []) {
+                            for (const item of voice ?? []) {
+                                if (item?.el_type !== 'note' || !Array.isArray(item.elemset)) {
+                                    continue;
+                                }
+                                const container = item.elemset.find((node) => node?.tagName === 'g')
+                                    ?? item.elemset[0]?.parentElement
+                                    ?? item.elemset[0];
+                                pushGroup(container);
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Fallback to DOM query if visualObj has no elemsets
+            if (groups.length === 0) {
+                const candidates = svg.querySelectorAll(
+                    'g.abcjs-note, g[class*="abcjs-n"], .abcjs-note_head'
+                );
+                for (const el of candidates) {
+                    if (el.querySelector('path, ellipse, circle, use') || el.matches('path, ellipse, circle, use')) {
+                        pushGroup(el);
+                    }
+                }
+            }
+
+            this._sheetNoteGroups = groups;
+        },
+
+        highlightSheetNote(index) {
+            this.clearSheetHighlight();
+
+            const group = this._sheetNoteGroups[index];
+            if (!group) {
+                return;
+            }
+
+            group.classList.add('is-playing-note');
+            for (const node of group.querySelectorAll('path, ellipse, circle, use, rect, polygon')) {
+                node.classList.add('is-playing-note');
+            }
+        },
+
+        clearSheetHighlight() {
+            const svg = this.$refs?.sheetCanvas?.querySelector('svg');
+            if (svg) {
+                for (const el of svg.querySelectorAll('.is-playing-note')) {
+                    el.classList.remove('is-playing-note');
+                }
+            }
+            for (const el of this._sheetNoteGroups) {
+                el.classList.remove('is-playing-note');
             }
         },
     };

@@ -49,6 +49,18 @@
         fill: #0f172a;
     }
 
+    .sheet-canvas svg .is-playing-note,
+    .sheet-canvas svg .is-playing-note * {
+        fill: #d97706;
+        stroke: #d97706;
+    }
+
+    .sheet-canvas svg .is-playing-note.is-pull,
+    .sheet-canvas svg .is-playing-note.is-pull * {
+        fill: #7c3aed;
+        stroke: #7c3aed;
+    }
+
     .tab-strip {
         display: flex;
         flex-wrap: wrap;
@@ -95,4 +107,16 @@
         box-shadow: 0 0 0 2px var(--tab-playing-ring);
         background-color: var(--tab-playing-bg);
     }
+
+    .sheet-canvas svg .is-playing-note,
+    .sheet-canvas svg .is-playing-note path,
+    .sheet-canvas svg .is-playing-note ellipse,
+    .sheet-canvas svg .is-playing-note circle,
+    .sheet-canvas svg .is-playing-note use,
+    .sheet-canvas svg .is-playing-note rect,
+    .sheet-canvas svg .is-playing-note polygon {
+        fill: #d97706 !important;
+        stroke: #b45309 !important;
+    }
+
 }

@@ -9,7 +9,7 @@
 
     .bank-grid--treble {
         display: flex;
-        flex-direction: row;
+        flex-direction: row-reverse;
         align-items: flex-start;
         gap: 1rem;
         width: max-content;
@@ -20,7 +20,7 @@
         --rank-stagger-units: 0;
         --key-gap: 0.75rem;
         display: flex;
-        flex-direction: column;
+        flex-direction: column-reverse;
         align-items: center;
         gap: var(--key-gap);
         padding-top: calc(var(--rank-stagger-units) * (var(--key-size) + var(--key-gap)));
@@ -43,11 +43,11 @@
     }
 
     .bank-grid--treble.is-mirrored-y {
-        flex-direction: row-reverse;
+        flex-direction: row;
     }
 
     .bank-grid--treble.is-mirrored-y .bank-rank {
-        flex-direction: column-reverse;
+        flex-direction: column;
     }
 
     .bank-grid--bass {
