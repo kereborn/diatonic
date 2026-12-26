@@ -20,7 +20,9 @@ export function studioEngine(initial = {}) {
         isPaused: false,
         activeIndex: -1,
         _schedulerTimer: null,
+        _abcRenderTimer: null,
         _lastRenderedAbc: null,
+        _onLivewireUpdate: null,
 
         visibility: {
             treble: true,
@@ -36,9 +38,13 @@ export function studioEngine(initial = {}) {
             this.setTheme(this.theme);
 
             this.$nextTick(() => {
-                this.renderSheet(this.abc);
+                this.renderSheet(this.abc, { force: true });
                 this.emitVisibility();
             });
+
+            this._onLivewireUpdate = () => this.scheduleSheetRender(this.abc, { force: true });
+            window.addEventListener('livewire:navigated', this._onLivewireUpdate);
+            document.addEventListener('livewire:morph', this._onLivewireUpdate);
         },
 
         setTheme(mode) {
@@ -48,15 +54,28 @@ export function studioEngine(initial = {}) {
             localStorage.setItem('studio-theme', valid);
         },
 
+        _handleLivewireUpdate() {
+            this.scheduleSheetRender(this.abc, { force: true });
+        },
+
         destroy() {
             this.stop();
             this.destroyBank();
+            if (this._abcRenderTimer !== null) {
+                window.clearTimeout(this._abcRenderTimer);
+                this._abcRenderTimer = null;
+            }
+            if (this._onLivewireUpdate) {
+                window.removeEventListener('livewire:navigated', this._onLivewireUpdate);
+                document.removeEventListener('livewire:morph', this._onLivewireUpdate);
+                this._onLivewireUpdate = null;
+            }
         },
 
         sync(payload = {}) {
             if (typeof payload.abc === 'string') {
                 this.abc = payload.abc;
-                this.renderSheet(this.abc);
+                this.scheduleSheetRender(this.abc);
                 window.dispatchEvent(new CustomEvent('studio-abc-change', { detail: { abc: this.abc } }));
             }
 
@@ -213,6 +232,9 @@ export function studioEngine(initial = {}) {
             }
             this.visibility[key] = !this.visibility[key];
             this.emitVisibility();
+            if (key === 'sheet' && this.visibility.sheet) {
+                this.scheduleSheetRender(this.abc, { force: true });
+            }
         },
 
         emitVisibility() {
@@ -229,20 +251,61 @@ export function studioEngine(initial = {}) {
             window.print();
         },
 
-        renderSheet(source = this.abc) {
-            const target = this.$refs.sheetCanvas;
-            if (!target || typeof window.ABCJS?.renderAbc !== 'function') {
+        scheduleSheetRender(source = this.abc, options = {}) {
+            if (this._abcRenderTimer !== null) {
+                window.clearTimeout(this._abcRenderTimer);
+            }
+            this._abcRenderTimer = window.setTimeout(() => {
+                this._abcRenderTimer = null;
+                this.renderSheet(source, options);
+            }, 40);
+        },
+
+        renderSheet(source = this.abc, options = {}) {
+            const force = Boolean(options?.force);
+            const attempt = Number(options?.attempt ?? 0);
+            const target = this.$refs?.sheetCanvas;
+
+            if (!target || !target.isConnected) {
+                if (attempt < 10) {
+                    window.requestAnimationFrame(() => this.renderSheet(source, { force, attempt: attempt + 1 }));
+                }
                 return;
             }
+
+            const width = target.getBoundingClientRect().width;
+            if (width <= 0 && attempt < 12) {
+                window.requestAnimationFrame(() => this.renderSheet(source, { force, attempt: attempt + 1 }));
+                return;
+            }
+
+            const renderAbc = window.ABCJS?.renderAbc ?? window.abcjs?.renderAbc;
+            if (typeof renderAbc !== 'function') {
+                if (attempt < 12) {
+                    window.setTimeout(() => this.renderSheet(source, { force, attempt: attempt + 1 }), 100);
+                }
+                return;
+            }
+
             const normalized = String(source ?? '').trim();
-            if (normalized === this._lastRenderedAbc) {
+            const hasSvg = Boolean(target.querySelector('svg'));
+
+            if (!force && hasSvg && normalized === this._lastRenderedAbc) {
                 return;
             }
+
             this._lastRenderedAbc = normalized;
-            window.ABCJS.renderAbc(target, normalized || 'X:1\nT:Untitled\nK:C\nz4|', {
-                responsive: 'resize',
-                add_classes: true,
-            });
+            const abcText = normalized || 'X:1\nT:Untitled\nM:4/4\nL:1/4\nK:C\nC D E F|';
+
+            try {
+                target.innerHTML = '';
+                renderAbc(target, abcText, {
+                    responsive: 'resize',
+                    add_classes: true,
+                });
+            } catch (err) {
+                console.warn('[studioEngine] abcjs render failed', err);
+            }
         },
     };
 }

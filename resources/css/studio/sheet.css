@@ -4,14 +4,49 @@
         flex-direction: column;
         gap: 1rem;
         padding: 1rem;
-        background-color: #ffffff;
-        border: 1px solid #e2e8f0;
+        background-color: var(--studio-surface);
+        border: 1px solid var(--studio-border);
         border-radius: 0.5rem;
     }
 
     .sheet-canvas {
         width: 100%;
+        min-height: 6rem;
+        padding: 0.75rem;
         overflow-x: auto;
+        background-color: #ffffff;
+        color: #0f172a;
+        border: 1px solid var(--studio-border);
+        border-radius: 0.375rem;
+        color-scheme: light;
+    }
+
+    .sheet-canvas svg {
+        display: block;
+        width: 100%;
+        max-width: 100%;
+        height: auto;
+        background-color: #ffffff;
+        color: #0f172a;
+        fill: currentColor;
+        stroke: currentColor;
+        filter: none !important;
+    }
+
+    .sheet-canvas svg .abcjs-staff,
+    .sheet-canvas svg .abcjs-bar,
+    .sheet-canvas svg .abcjs-stem,
+    .sheet-canvas svg .abcjs-beam,
+    .sheet-canvas svg .abcjs-ledger {
+        stroke: #0f172a;
+    }
+
+    .sheet-canvas svg .abcjs-note_head,
+    .sheet-canvas svg .abcjs-clef,
+    .sheet-canvas svg .abcjs-key-signature,
+    .sheet-canvas svg .abcjs-time-signature,
+    .sheet-canvas svg .abcjs-lyric {
+        fill: #0f172a;
     }
 
     .tab-strip {
@@ -26,9 +61,9 @@
         align-items: center;
         min-width: 3.5rem;
         padding: 0.4rem 0.5rem;
-        border: 1px solid #cbd5e1;
+        border: 1px solid var(--studio-border-strong);
         border-radius: 0.375rem;
-        background-color: #ffffff;
+        background-color: var(--studio-surface);
         font-size: 0.75rem;
         line-height: 1.25;
         cursor: pointer;
@@ -37,56 +72,12 @@
 
     .tab-cell__note {
         font-weight: 700;
-        color: #0f172a;
+        color: var(--studio-text);
     }
 
     .tab-cell__code {
         font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
         font-size: 0.7rem;
-        color: #475569;
-    }
-
-    .tab-cell.is-push {
-        border-color: #d97706;
-        background-color: #fffbeb;
-    }
-
-    .tab-cell.is-pull {
-        border-color: #7c3aed;
-        background-color: #f5f3ff;
-    }
-
-    .tab-cell.is-playing {
-        box-shadow: 0 0 0 2px #0f172a;
-        background-color: #e2e8f0;
-    }
-
-    .sheet-panel {
-        background-color: var(--studio-surface);
-        border-color: var(--studio-border);
-    }
-
-    /* Invert abcjs SVG strokes/text cleanly in dark mode */
-    [data-theme="dark"] .sheet-canvas svg {
-        filter: invert(0.92) hue-rotate(180deg);
-    }
-
-    @media (prefers-color-scheme: dark) {
-        [data-theme="system"] .sheet-canvas svg {
-            filter: invert(0.92) hue-rotate(180deg);
-        }
-    }
-
-    .tab-cell {
-        background-color: var(--studio-surface);
-        border-color: var(--studio-border-strong);
-    }
-
-    .tab-cell__note {
-        color: var(--studio-text);
-    }
-
-    .tab-cell__code {
         color: var(--studio-text-subtle);
     }
 
@@ -104,5 +95,4 @@
         box-shadow: 0 0 0 2px var(--tab-playing-ring);
         background-color: var(--tab-playing-bg);
     }
-
 }
