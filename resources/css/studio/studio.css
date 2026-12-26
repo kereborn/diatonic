@@ -317,6 +317,86 @@
         letter-spacing: 0.04em;
     }
 
+    .bpm-control {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.375rem;
+    }
+
+    .bpm-slider {
+        --bpm-accent: #f59e0b;
+        --bpm-accent-strong: #d97706;
+        --bpm-accent-soft: #fde68a;
+        --bpm-ring: rgba(245, 158, 11, 0.35);
+
+        display: inline-flex;
+        align-items: center;
+        gap: 0.625rem;
+        padding: 0 0.625rem;
+        height: 2.25rem;
+        border: 1px solid var(--bpm-accent-strong);
+        border-radius: 0.375rem;
+        background-color: color-mix(in srgb, var(--bpm-accent-soft) 22%, transparent);
+    }
+
+    .bpm-slider__input {
+        width: 9rem;
+        margin: 0;
+        cursor: pointer;
+        accent-color: var(--bpm-accent-strong);
+    }
+
+    .bpm-slider__input:focus-visible {
+        outline: 2px solid var(--bpm-accent);
+        outline-offset: 2px;
+        border-radius: 9999px;
+    }
+
+    .bpm-slider__input::-webkit-slider-runnable-track {
+        height: 0.375rem;
+        border-radius: 9999px;
+        background: color-mix(in srgb, var(--bpm-accent) 30%, transparent);
+    }
+
+    .bpm-slider__input::-webkit-slider-thumb {
+        -webkit-appearance: none;
+        appearance: none;
+        width: 1rem;
+        height: 1rem;
+        margin-top: -0.3125rem;
+        border-radius: 9999px;
+        background: var(--bpm-accent-strong);
+        border: 2px solid var(--bpm-accent-soft);
+        box-shadow: 0 0 0 2px var(--bpm-ring);
+    }
+
+    .bpm-slider__input::-moz-range-track {
+        height: 0.375rem;
+        border-radius: 9999px;
+        background: color-mix(in srgb, var(--bpm-accent) 30%, transparent);
+    }
+
+    .bpm-slider__input::-moz-range-thumb {
+        width: 1rem;
+        height: 1rem;
+        border-radius: 9999px;
+        background: var(--bpm-accent-strong);
+        border: 2px solid var(--bpm-accent-soft);
+        box-shadow: 0 0 0 2px var(--bpm-ring);
+    }
+
+    .bpm-slider__readout {
+        min-width: 4.5rem;
+        font-variant-numeric: tabular-nums;
+        font-size: 0.875rem;
+        font-weight: 600;
+        color: var(--bpm-accent-strong);
+        text-align: right;
+        white-space: nowrap;
+    }
+
+
+
     /* -------------------------------------------------------------------------
        ABC Editor
     ------------------------------------------------------------------------- */

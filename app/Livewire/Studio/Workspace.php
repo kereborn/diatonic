@@ -12,7 +12,7 @@ class Workspace extends Component
     public string $tuning = 'GC#_MP_KoenDaamen';
     public string $bellowsDirection = 'push';
     public string $voiceMode = 'both';
-    public int $bpm = 190;
+    public int $bpm = 110;
 
     public string $abcSource = <<<'ABC'
 X:3

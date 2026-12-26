@@ -62,18 +62,48 @@
         </div>
 
 
-        <label class="studio-field">
-            <span>BPM</span>
-            <input
-                type="number"
-                class="studio-input"
-                min="30"
-                max="300"
-                step="1"
-                :value="bpm"
-                @change="setBpm($event.currentTarget.value)"
+        <div class="bpm-control" role="group" aria-label="Tempo BPM">
+            <button
+                type="button"
+                class="studio-btn studio-btn--icon"
+                aria-label="Decrease BPM by 1"
+                title="Decrease BPM (-1)"
+                @click="setBpm(Number(bpm) - 1)"
+                :disabled="Number(bpm) <= 30"
             >
-        </label>
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true">
+                    <path d="M15.41 7.41 14 6l-6 6 6 6 1.41-1.41L10.83 12z" />
+                </svg>
+            </button>
+
+            <label class="bpm-slider" aria-label="BPM">
+                <input
+                    type="range"
+                    class="bpm-slider__input"
+                    min="30"
+                    max="300"
+                    step="1"
+                    :value="bpm"
+                    @input="setBpm($event.currentTarget.value)"
+                    @change="setBpm($event.currentTarget.value)"
+                >
+                <span class="bpm-slider__readout" x-text="`${bpm} BPM`"></span>
+            </label>
+
+            <button
+                type="button"
+                class="studio-btn studio-btn--icon"
+                aria-label="Increase BPM by 1"
+                title="Increase BPM (+1)"
+                @click="setBpm(Number(bpm) + 1)"
+                :disabled="Number(bpm) >= 300"
+            >
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true">
+                    <path d="m10 6-1.41 1.41L13.17 12l-4.58 4.59L10 18l6-6z" />
+                </svg>
+            </button>
+        </div>
+
     </header>
 
     @include('livewire.studio.controls')
