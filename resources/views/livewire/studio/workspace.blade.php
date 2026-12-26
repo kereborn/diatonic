@@ -105,8 +105,6 @@
         </div>
 
     </header>
-
-    @include('livewire.studio.controls')
     @include('livewire.studio.menu-bar')
 
     <div class="studio-triptych no-print">
