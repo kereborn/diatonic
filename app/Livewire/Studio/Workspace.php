@@ -15,13 +15,21 @@ class Workspace extends Component
     public int $bpm = 190;
 
     public string $abcSource = <<<'ABC'
-X: 1
-T: Frère Jacques
-M: 4/4
-L: 1/4
-K: C
-"C" C D E C | C D E C | E F "G" G2 | "C" E F "G" G2 |
-"C" G/A/ G/F/ E C | G/A/ G/F/ E C | C "G" G, "C" C2 | C "G" G, "C" C2 ||
+X:3
+T:Grönsommarlåt
+R:Polska
+D:Hia hia ([[Grupper/Hoven Droven]])
+N:Komponerad av Pedro Blom basist i Hoven Droven
+O:Jämtland
+Z:Håkan Lidén
+M:3/4
+L:1/8
+K:A
+"A" A>c e2 a2 | "A" gb/g/ a>e- e>c | "D" df/d/ "A" cB/A/ "E7" B>G | "A" A>c e3 c/d/ |
+"A" (3e2 e2 e2 f>g | "A" (3a2 c'2 a2 e>c | "D" (3d2 f2 d2 "A" cB/A/ | "E7" B>G "A" A4 :|
+
+|: "A" e>d c>A c>e | "A" e>d c>A c>e | "E7" B>c (3ded (3cBA | "E7" G>g g>f f>e |
+"A" e>d c>A c>e | "A" e>d c>A c>e | "E7" B>c (3ded (3cBA | "E7" (3GBG "A" A4 :|]
 ABC;
 
     public array $topologyMeta = [
@@ -267,7 +275,7 @@ ABC;
 
         $pitchMap = array_merge(
             $mapBuilder->fromRows($this->trebleRows ?? [], 'treble'),
-            $mapBuilder->fromRows($this->bassRows ?? [], 'bass'),
+            $mapBuilder->fromRows($this->bassKeys ?? [], 'bass'),
         );
 
         $compiled = $compiler->compile(

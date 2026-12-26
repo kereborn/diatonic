@@ -31,12 +31,4 @@
         @click="setKeyOrientation('vertical')"
     >Vertical</button>
 
-
-    <label class="studio-field">
-        <span>Bellows</span>
-        <select wire:model.live="bellowsDirection" class="studio-select">
-            <option value="push">Push (+)</option>
-            <option value="pull">Pull (-)</option>
-        </select>
-    </label>
 </div>

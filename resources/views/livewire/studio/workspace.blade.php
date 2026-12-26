@@ -68,7 +68,7 @@
     <div class="studio-triptych no-print">
         <section class="studio-panel" x-show="visibility.bass" x-cloak>
             <div class="studio-panel__title">Bass Bank</div>
-            <div class="bank-scroll">
+            <div class="bank-scroll squeezebox-bellows">
                 <div
                     class="bank-grid--bass"
                     style="--bass-cols: {{ $topologyMeta['bass_cols'] ?? 4 }};"
@@ -99,7 +99,7 @@
 
         <section class="studio-panel" x-show="visibility.treble" x-cloak>
             <div class="studio-panel__title">Treble Bank ({{ $topology }})</div>
-            <div class="bank-scroll">
+            <div class="bank-scroll squeezebox-bellows">
                 <div class="bank-grid--treble {{ !empty($topologyMeta['hex']) ? 'bank-grid--hex' : '' }}">
                     @foreach ($trebleRows as $rank => $keys)
                         @php
