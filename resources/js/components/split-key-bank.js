@@ -50,6 +50,10 @@ export function createSplitKeyBankState(audioEngine = null) {
 
         resolveDirection(event, el) {
             const rect = el.getBoundingClientRect();
+            if (el.dataset.orientation === 'vertical') {
+                const midpoint = rect.left + rect.width / 2;
+                return event.clientX <= midpoint ? 'pull' : 'push';
+            }
             const midpoint = rect.top + rect.height / 2;
             return event.clientY <= midpoint ? 'push' : 'pull';
         },

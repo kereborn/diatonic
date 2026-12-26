@@ -16,6 +16,22 @@
         </select>
     </label>
 
+    <button
+        type="button"
+        class="studio-btn"
+        :aria-pressed="keyOrientation === 'horizontal'"
+        :class="{ 'studio-btn--active': keyOrientation === 'horizontal' }"
+        @click="setKeyOrientation('horizontal')"
+    >Horizontal</button>
+    <button
+        type="button"
+        class="studio-btn"
+        :aria-pressed="keyOrientation === 'vertical'"
+        :class="{ 'studio-btn--active': keyOrientation === 'vertical' }"
+        @click="setKeyOrientation('vertical')"
+    >Vertical</button>
+
+
     <label class="studio-field">
         <span>Bellows</span>
         <select wire:model.live="bellowsDirection" class="studio-select">

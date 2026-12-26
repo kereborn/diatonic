@@ -15,6 +15,7 @@ export function studioEngine(initial = {}) {
         _serverBpm: Number(initial.bpm) || 120,
         _bpmDirty: false,
         bellowsDirection: initial.bellowsDirection ?? 'push',
+        keyOrientation: 'horizontal', // 'horizontal' | 'vertical'
 
         isPlaying: false,
         isPaused: false,
@@ -395,6 +396,13 @@ export function studioEngine(initial = {}) {
             for (const el of this._sheetNoteGroups) {
                 el.classList.remove('is-playing-note');
             }
+        },
+
+        setKeyOrientation(mode) {
+            this.keyOrientation = mode === 'vertical' ? 'vertical' : 'horizontal';
+            window.dispatchEvent(new CustomEvent('studio-key-orientation', {
+                detail: { orientation: this.keyOrientation },
+            }));
         },
     };
 }
