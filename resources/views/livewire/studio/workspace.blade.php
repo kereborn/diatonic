@@ -17,36 +17,50 @@
     }"
 >
     <header class="studio-topbar no-print">
-        <div class="studio-transport">
+        <div class="studio-transport" role="group" aria-label="Transport controls">
             <button
                 type="button"
-                class="studio-btn"
+                class="studio-btn studio-btn--icon"
+                aria-label="Play"
+                title="Play"
                 @click="play()"
                 :disabled="isPlaying || events.length === 0"
                 :aria-pressed="isPlaying ? 'true' : 'false'"
             >
-                Play
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">
+                    <path d="M8 5.5v13l10.5-6.5L8 5.5z" />
+                </svg>
             </button>
 
             <button
                 type="button"
-                class="studio-btn"
+                class="studio-btn studio-btn--icon"
+                aria-label="Pause"
+                title="Pause"
                 @click="pause()"
                 :disabled="!isPlaying"
                 :aria-pressed="isPaused ? 'true' : 'false'"
             >
-                Pause
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">
+                    <rect x="6" y="5" width="4" height="14" rx="1" />
+                    <rect x="14" y="5" width="4" height="14" rx="1" />
+                </svg>
             </button>
 
             <button
                 type="button"
-                class="studio-btn"
+                class="studio-btn studio-btn--icon"
+                aria-label="Stop"
+                title="Stop"
                 @click="stop()"
                 :disabled="!isPlaying && !isPaused && activeIndex === -1"
             >
-                Stop
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">
+                    <rect x="6" y="6" width="12" height="12" rx="1.5" />
+                </svg>
             </button>
         </div>
+
 
         <label class="studio-field">
             <span>BPM</span>
