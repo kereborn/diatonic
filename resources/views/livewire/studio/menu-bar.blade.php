@@ -10,7 +10,30 @@
         </label>
     @endforeach
 
-    <label class="studio-field" style="margin-left: auto;">
+        <div class="studio-toolbar-group studio-tab-prefs" role="group" aria-label="Tablature w: preferences">
+            <button
+                type="button"
+                class="studio-btn studio-btn--toggle"
+                :class="{ 'is-active': visibility.tabNoteNames }"
+                :aria-pressed="visibility.tabNoteNames ? 'true' : 'false'"
+                @click="visibility.tabNoteNames = !visibility.tabNoteNames; renderSheet()"
+            >
+                w: Notes
+            </button>
+
+            <button
+                type="button"
+                class="studio-btn studio-btn--toggle"
+                :class="{ 'is-active': visibility.tabButtonRows }"
+                :aria-pressed="visibility.tabButtonRows ? 'true' : 'false'"
+                @click="visibility.tabButtonRows = !visibility.tabButtonRows; renderSheet()"
+            >
+                w: Buttons
+            </button>
+        </div>
+
+
+        <label class="studio-field" style="margin-left: auto;">
         <label class="studio-field">
             <span>Tuning</span>
             <select wire:model.live="tuning" class="studio-select">

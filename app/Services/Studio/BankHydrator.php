@@ -185,4 +185,41 @@ class BankHydrator
             default => $label !== '' ? $label : ($value !== '' ? $value : '—'),
         };
     }
+
+    /**
+     * @param  array<string, list<array<string, mixed>>>  $trebleRows
+     * @return array<string, string>  e.g. ['A4' => '1R1', 'E5' => '6R1']
+     */
+    public function buildTabButtonRowMap(array $trebleRows, string $direction = 'push'): array
+    {
+        $map = [];
+
+        foreach ($trebleRows as $rank => $keys) {
+            $rowNum = (int) preg_replace('/\D+/', '', (string) $rank);
+            if ($rowNum <= 0 || ! is_array($keys)) {
+                continue;
+            }
+
+            foreach ($keys as $key) {
+                if (! is_array($key)) {
+                    continue;
+                }
+
+                $pitch = $direction === 'pull'
+                    ? ($key['bottomValue'] ?? '')
+                    : ($key['topValue'] ?? '');
+
+                $pitch = strtoupper(trim((string) $pitch));
+                if ($pitch === '') {
+                    continue;
+                }
+
+                $buttonNr = ((int) ($key['index'] ?? 0)) + 1;
+                $map[$pitch] ??= "{$buttonNr}R{$rowNum}";
+            }
+        }
+
+        return $map;
+    }
+
 }

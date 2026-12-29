@@ -5,6 +5,7 @@ import { resolveEventBeats } from './timeline.js';
 import { createScheduler, resolveEventPayload } from './scheduler.js';
 import { createSheetController } from './sheetController.js';
 import { applyTheme, bindLivewireSync, clampBpm, emitStudioEvent } from './events.js';
+import { applyWTablature } from './w-tablature.js';
 
 export function studioEngine(initial = {}) {
     const player = attachGlobalPlayer();
@@ -26,6 +27,7 @@ export function studioEngine(initial = {}) {
         _bpmDirty: false,
         bellowsDirection: initial.bellowsDirection ?? 'push',
         keyOrientation: 'horizontal',
+        buttonRowMap: initial.buttonRowMap ?? {},
 
         isPlaying: false,
         isPaused: false,
@@ -38,6 +40,8 @@ export function studioEngine(initial = {}) {
             sheet: true,
             labels: true,
             highlights: true,
+            tabNoteNames: true,
+            tabButtonRows: true,
         },
 
         init() {
@@ -64,7 +68,7 @@ export function studioEngine(initial = {}) {
 
             this.$nextTick(() => {
                 this.rebuildKeyIndex();
-                sheet.render(this.abc, { force: true });
+                sheet.render(this.getRenderableAbc(), { force: true });
                 this.emitVisibility();
             });
 
@@ -73,7 +77,7 @@ export function studioEngine(initial = {}) {
                     this.rebuildKeyIndex();
                     sheet.reindex();
                 });
-                sheet.scheduleRender(this.abc, { force: true });
+                sheet.scheduleRender(this.getRenderableAbc(), { force: true });
             });
         },
 
@@ -100,11 +104,42 @@ export function studioEngine(initial = {}) {
             return resolveKeysForNote(note, keyIndex, document);
         },
 
+        getRenderableAbc() {
+            const source = typeof this.abc === 'string' ? this.abc : '';
+            if (!source.trim()) {
+                return '';
+            }
+            return applyWTablature(source, this.buttonRowMap, {
+                showNotes: Boolean(this.visibility.tabNoteNames),
+                showButtonRows: Boolean(this.visibility.tabButtonRows),
+            });
+        },
+
+        renderSheet({ force = true } = {}) {
+            sheet?.render(this.getRenderableAbc(), { force });
+        },
+
         sync(payload = {}) {
+            let shouldRenderSheet = false;
+
             if (typeof payload.abc === 'string') {
                 this.abc = payload.abc;
-                sheet?.scheduleRender(this.abc);
+                shouldRenderSheet = true;
                 emitStudioEvent('studio-abc-change', { abc: this.abc });
+            }
+
+            if (payload.bellowsDirection !== undefined) {
+                this.bellowsDirection = payload.bellowsDirection;
+                shouldRenderSheet = true;
+            }
+
+            if (payload.buttonRowMap && typeof payload.buttonRowMap === 'object') {
+                this.buttonRowMap = payload.buttonRowMap;
+                shouldRenderSheet = true;
+            }
+
+            if (shouldRenderSheet) {
+                sheet?.scheduleRender(this.getRenderableAbc(), { force: true });
             }
 
             if (Array.isArray(payload.events)) {
@@ -203,8 +238,12 @@ export function studioEngine(initial = {}) {
             }
             this.visibility[key] = !this.visibility[key];
             this.emitVisibility();
-            if (key === 'sheet' && this.visibility.sheet) {
-                sheet?.scheduleRender(this.abc, { force: true });
+            if (
+                (key === 'sheet' && this.visibility.sheet)
+                || key === 'tabNoteNames'
+                || key === 'tabButtonRows'
+            ) {
+                sheet?.scheduleRender(this.getRenderableAbc(), { force: true });
             }
         },
 
@@ -226,3 +265,5 @@ export function studioEngine(initial = {}) {
         },
     };
 }
+
+export const createStudioEngine = studioEngine;

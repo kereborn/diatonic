@@ -13,11 +13,16 @@
         events: @js($tablatureEvents),
         bpm: @js($bpm),
         bellowsDirection: @js($bellowsDirection),
+        buttonRowMap: @js($tabButtonRowMap ?? []),
+
     })"
     x-init="
         $watch('$wire.abcSource', (val) => sync({ abc: val, events: $wire.tablatureEvents, bpm: $wire.bpm }));
         $watch('$wire.tablatureEvents', (val) => sync({ events: val, bpm: $wire.bpm }));
         $watch('$wire.bpm', (val) => sync({ bpm: val }));
+        $watch('$wire.tabButtonRowMap', (val) => sync({ buttonRowMap: val }));
+        $watch('$wire.bellowsDirection', (val) => sync({ bellowsDirection: val, buttonRowMap: $wire.tabButtonRowMap }));
+
     "
     :class="{
         'is-labels-hidden': !visibility.labels,
