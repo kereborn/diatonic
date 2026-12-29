@@ -64,7 +64,7 @@ return [
             ],
         ],
 
-        'AD' => [
+        'A' => [
             'treble' => [
                 'row1-key1-push'  => 'A3',  'row1-key1-pull'  => 'B3',
                 'row1-key2-push'  => 'C#4', 'row1-key2-pull'  => 'D4',
@@ -76,36 +76,12 @@ return [
                 'row1-key8-push'  => 'C#6', 'row1-key8-pull'  => 'B5',
                 'row1-key9-push'  => 'E6',  'row1-key9-pull'  => 'D6',
                 'row1-key10-push' => 'A6',  'row1-key10-pull' => 'F#6',
-
-                'row2-key1-push'  => 'D4',  'row2-key1-pull'  => 'E4',
-                'row2-key2-push'  => 'F#4', 'row2-key2-pull'  => 'G4',
-                'row2-key3-push'  => 'A4',  'row2-key3-pull'  => 'C#5',
-                'row2-key4-push'  => 'D5',  'row2-key4-pull'  => 'E5',
-                'row2-key5-push'  => 'F#5', 'row2-key5-pull'  => 'G5',
-                'row2-key6-push'  => 'A5',  'row2-key6-pull'  => 'B5',
-                'row2-key7-push'  => 'D6',  'row2-key7-pull'  => 'C#6',
-                'row2-key8-push'  => 'F#6', 'row2-key8-pull'  => 'E6',
-                'row2-key9-push'  => 'A6',  'row2-key9-pull'  => 'G6',
-                'row2-key10-push' => 'D7',  'row2-key10-pull' => 'B6',
             ],
             'bass' => [
                 'row1-key1-push' => ['value' => 'A2',    'kind' => 'note',  'label' => 'A2'],
                 'row1-key1-pull' => ['value' => 'E2',    'kind' => 'note',  'label' => 'E2'],
-                'row1-key2-push' => ['value' => 'D2',    'kind' => 'note',  'label' => 'D2'],
-                'row1-key2-pull' => ['value' => 'A2',    'kind' => 'note',  'label' => 'A2'],
-                'row1-key3-push' => ['value' => 'E2',    'kind' => 'note',  'label' => 'E2'],
-                'row1-key3-pull' => ['value' => 'B2',    'kind' => 'note',  'label' => 'B2'],
-                'row1-key4-push' => ['value' => 'F#m2',  'kind' => 'chord', 'label' => 'F#m2'],
-                'row1-key4-pull' => ['value' => 'C#3',   'kind' => 'note',  'label' => 'C#3'],
-
-                'row2-key1-push' => ['value' => 'A_maj', 'kind' => 'chord', 'label' => 'A'],
-                'row2-key1-pull' => ['value' => 'E_maj', 'kind' => 'chord', 'label' => 'E'],
-                'row2-key2-push' => ['value' => 'D_maj', 'kind' => 'chord', 'label' => 'D'],
-                'row2-key2-pull' => ['value' => 'A_maj', 'kind' => 'chord', 'label' => 'A'],
-                'row2-key3-push' => ['value' => 'E_maj', 'kind' => 'chord', 'label' => 'E'],
-                'row2-key3-pull' => ['value' => 'B_min', 'kind' => 'chord', 'label' => 'Bm'],
-                'row2-key4-push' => ['value' => 'F#m',   'kind' => 'chord', 'label' => 'F#m'],
-                'row2-key4-pull' => ['value' => 'F#7',   'kind' => 'chord', 'label' => 'F#7'],
+                'row1-key2-push' => ['value' => 'A_sus4',    'kind' => 'note',  'label' => 'a'],
+                'row1-key2-pull' => ['value' => 'E_sus4',    'kind' => 'note',  'label' => 'e'],
             ],
         ],
 

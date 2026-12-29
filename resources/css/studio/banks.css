@@ -90,4 +90,29 @@
     .bank-grid--bass[data-bass-layout="4x6"] > .split-key[data-col-parity="odd"] {
         transform: translateY(var(--bass-hex-stagger));
     }
+
+    .bank-grid--bass[data-bass-layout="1x2"] {
+        --bass-cols: 1;
+        --bass-rows: 2;
+        grid-template-rows: repeat(2, var(--key-size, 4rem));
+    }
+
+    .bank-grid--bass[data-bass-layout="1x4"] {
+        --bass-cols: 1;
+        --bass-rows: 4;
+        grid-template-rows: repeat(4, var(--key-size, 4rem));
+    }
+
+    .bank-grid--bass[data-bass-layout="2x4"] {
+        --bass-cols: 2;
+        --bass-rows: 4;
+        grid-template-rows: repeat(4, var(--key-size, 4rem));
+    }
+
+    .bank-grid--bass[data-bass-layout="3x4"] {
+        --bass-cols: 3;
+        --bass-rows: 4;
+        grid-template-rows: repeat(4, var(--key-size, 4rem));
+    }
+
 }

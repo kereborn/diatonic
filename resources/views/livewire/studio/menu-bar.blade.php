@@ -15,7 +15,7 @@
             <span>Tuning</span>
             <select wire:model.live="tuning" class="studio-select">
                 <option value="GC">G/C (10-10)</option>
-                <option value="AD">A/D (10-10)</option>
+                <option value="A">A (11)</option>
                 <option value="GC#_MP_KoenDaamen">G/C# MP (Koen Daamen)</option>
                 <option value="GCF_12_11_10">G/C/F (12-11-10)</option>
                 <option value="GC#_11_10_2">G/C# (11-10-2)</option>
@@ -24,7 +24,6 @@
                 <option value="ADGC_11_12_11_10">A/D/G/C (11-12-11-10)</option>
                 <option value="GC_11_10">G/C (11-10)</option>
                 <option value="DG_11_10">D/G (11-10)</option>
-                <option value="AD_11_10">A/D (11-10)</option>
             </select>
         </label>
 
