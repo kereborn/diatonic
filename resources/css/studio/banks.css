@@ -23,7 +23,6 @@
         box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.04);
     }
 
-    /* Treble ranks: buttons 1..12 run top-to-bottom; ranks sit side-by-side (row1 outermost) */
     .bank-grid--treble {
         display: flex;
         flex-direction: row-reverse;
@@ -55,64 +54,44 @@
     .bank-grid--treble.is-mirrored-y .bank-rank {
         flex-direction: column-reverse;
     }
+}
 
-    /* Bass bank: vertical column-major flow */
-    .bank-grid--bass {
-        --bass-cols: 3;
-        --bass-rows: 6;
-        --bass-hex-stagger: 0px;
-        --key-size: 4rem;
-        --key-gap: 0.5rem;
+/* Unlayered override to beat Tailwind v4 / utility rules on the bass bank */
+.squeezebox-bellows .bank-grid--bass {
+    --key-size: 4rem;
+    --key-gap: 0.5rem;
+    --bass-hex-stagger: calc((var(--key-size) + var(--key-gap)) * 0.5);
 
-        display: grid;
-        grid-auto-flow: column;
-        grid-template-rows: repeat(var(--bass-rows), var(--key-size));
-        grid-auto-columns: var(--key-size);
-        gap: var(--key-gap);
-        align-items: start;
-        width: max-content;
-    }
+    display: flex;
+    flex-direction: row-reverse;
+    flex-wrap: nowrap;
+    align-items: flex-start;
+    gap: var(--key-gap);
+    width: max-content;
+    min-width: max-content;
+}
 
-    .bank-grid--bass[data-bass-layout="1x2"] { --bass-cols: 1; --bass-rows: 2; }
-    .bank-grid--bass[data-bass-layout="1x4"] { --bass-cols: 1; --bass-rows: 4; }
-    .bank-grid--bass[data-bass-layout="2x4"] { --bass-cols: 2; --bass-rows: 4; }
-    .bank-grid--bass[data-bass-layout="2x6"] { --bass-cols: 2; --bass-rows: 6; }
-    .bank-grid--bass[data-bass-layout="3x4"] { --bass-cols: 3; --bass-rows: 4; }
-    .bank-grid--bass[data-bass-layout="3x6"] { --bass-cols: 3; --bass-rows: 6; }
+.squeezebox-bellows .bank-grid--bass > .bass-col {
+    display: flex;
+    flex-direction: column;
+    flex-wrap: nowrap;
+    flex: 0 0 auto;
+    gap: var(--key-gap);
+    width: var(--key-size);
+}
 
-    .bank-grid--bass[data-bass-layout="4x6"] {
-        --bass-cols: 4;
-        --bass-rows: 6;
-        --bass-hex-stagger: calc((var(--key-size) + var(--key-gap)) * 0.5);
-        padding-bottom: var(--bass-hex-stagger);
-    }
+.squeezebox-bellows .bank-grid--bass.is-mirrored-y {
+    flex-direction: row;
+}
 
-    .bank-grid--bass[data-bass-layout="4x6"] > .split-key[data-col-parity="odd"] {
-        transform: translateY(var(--bass-hex-stagger));
-    }
+.squeezebox-bellows .bank-grid--bass.is-mirrored-y > .bass-col {
+    flex-direction: column-reverse;
+}
 
-    .bank-grid--bass[data-bass-layout="1x2"] {
-        --bass-cols: 1;
-        --bass-rows: 2;
-        grid-template-rows: repeat(2, var(--key-size, 4rem));
-    }
+.squeezebox-bellows .bank-grid--bass[data-bass-shape="hex"] {
+    padding-bottom: var(--bass-hex-stagger);
+}
 
-    .bank-grid--bass[data-bass-layout="1x4"] {
-        --bass-cols: 1;
-        --bass-rows: 4;
-        grid-template-rows: repeat(4, var(--key-size, 4rem));
-    }
-
-    .bank-grid--bass[data-bass-layout="2x4"] {
-        --bass-cols: 2;
-        --bass-rows: 4;
-        grid-template-rows: repeat(4, var(--key-size, 4rem));
-    }
-
-    .bank-grid--bass[data-bass-layout="3x4"] {
-        --bass-cols: 3;
-        --bass-rows: 4;
-        grid-template-rows: repeat(4, var(--key-size, 4rem));
-    }
-
+.squeezebox-bellows .bank-grid--bass[data-bass-shape="hex"] > .bass-col:nth-child(even) {
+    transform: translateY(var(--bass-hex-stagger));
 }

@@ -1,8 +1,30 @@
 <?php
 
 return [
+    'defaults' => [
+        'topology' => '2-row',
+        'tuning' => 'GC#_MP_KoenDaamen',
+        'bellows_direction' => 'push',
+        'voice_mode' => 'both',
+        'label_mode' => 'note',
+        'bpm' => 110,
+        'mirror_bass_y' => true,
+    ],
+
     'default_topology' => '2-row',
-    'default_tuning' => 'GC',
+    'default_tuning' => 'GC#_MP_KoenDaamen',
+
+    'bass_presets' => [
+        '1x2' => ['layout' => '1x2', 'cols' => 1, 'rows' => 2, 'shape' => 'square'],
+        '2x2' => ['layout' => '2x2', 'cols' => 2, 'rows' => 2, 'shape' => 'square'],
+        '3x2' => ['layout' => '3x2', 'cols' => 3, 'rows' => 2, 'shape' => 'square'],
+        '1x4' => ['layout' => '1x4', 'cols' => 1, 'rows' => 4, 'shape' => 'square'],
+        '2x4' => ['layout' => '2x4', 'cols' => 2, 'rows' => 4, 'shape' => 'square'],
+        '3x4' => ['layout' => '3x4', 'cols' => 3, 'rows' => 4, 'shape' => 'square'],
+        '2x6' => ['layout' => '2x6', 'cols' => 2, 'rows' => 6, 'shape' => 'square'],
+        '3x6' => ['layout' => '3x6', 'cols' => 3, 'rows' => 6, 'shape' => 'square'],
+        '4x6' => ['layout' => '4x6', 'cols' => 4, 'rows' => 6, 'shape' => 'hex'],
+    ],
 
     'topologies' => [
         '1-row'        => ['rows' => ['row1'], 'hex' => false, 'counts' => ['row1' => 11], 'stagger' => ['row1' => 0]],
@@ -18,8 +40,9 @@ return [
     ],
 
     'tunings' => [
-        // Existing tunings
         'GC' => [
+            'topology' => '2-row',
+            'bass_layout' => '2x4',
             'treble' => [
                 'row1-key1-push'  => 'G3',  'row1-key1-pull'  => 'A3',
                 'row1-key2-push'  => 'B3',  'row1-key2-pull'  => 'C4',
@@ -65,6 +88,8 @@ return [
         ],
 
         'A' => [
+            'topology' => '1-row',
+            'bass_layout' => '1x2',
             'treble' => [
                 'row1-key1-push'  => 'A3',  'row1-key1-pull'  => 'B3',
                 'row1-key2-push'  => 'C#4', 'row1-key2-pull'  => 'D4',
@@ -80,12 +105,14 @@ return [
             'bass' => [
                 'row1-key1-push' => ['value' => 'A2',    'kind' => 'note',  'label' => 'A2'],
                 'row1-key1-pull' => ['value' => 'E2',    'kind' => 'note',  'label' => 'E2'],
-                'row1-key2-push' => ['value' => 'A_sus4',    'kind' => 'note',  'label' => 'a'],
-                'row1-key2-pull' => ['value' => 'E_sus4',    'kind' => 'note',  'label' => 'e'],
+                'row1-key2-push' => ['value' => 'A_sus4', 'kind' => 'note', 'label' => 'a'],
+                'row1-key2-pull' => ['value' => 'E_sus4', 'kind' => 'note', 'label' => 'e'],
             ],
         ],
 
         'GC#_MP_KoenDaamen' => [
+            'topology' => 'hex',
+            'bass_layout' => '3x6',
             'treble' => [
                 'row1-key1-push'  => 'F3',  'row1-key1-pull'  => 'G3',
                 'row1-key2-push'  => 'D3',  'row1-key2-pull'  => 'F#3',
@@ -123,51 +150,51 @@ return [
                 'row3-key9-push'  => 'F6',  'row3-key9-pull'  => 'C#6',
                 'row3-key10-push' => 'F#6', 'row3-key10-pull' => 'Eb6',
             ],
-
             'bass' => [
-                'row1-key1-push' => ['value' => 'Eb2',    'kind' => 'note',  'label' => 'Eb2'],
-                'row1-key1-pull' => ['value' => 'Bb2',    'kind' => 'note',  'label' => 'Bb2'],
+                'row1-key1-push' => ['value' => 'Eb2',     'kind' => 'note',  'label' => 'Eb2'],
+                'row1-key1-pull' => ['value' => 'Bb2',     'kind' => 'note',  'label' => 'Bb2'],
                 'row1-key2-push' => ['value' => 'Eb_sus4', 'kind' => 'chord', 'label' => 'eb'],
                 'row1-key2-pull' => ['value' => 'Bb_sus4', 'kind' => 'chord', 'label' => 'bb'],
-                'row1-key3-push' => ['value' => 'C2',     'kind' => 'note',  'label' => 'C2'],
-                'row1-key3-pull' => ['value' => 'G2',     'kind' => 'note',  'label' => 'G2'],
+                'row1-key3-push' => ['value' => 'C2',      'kind' => 'note',  'label' => 'C2'],
+                'row1-key3-pull' => ['value' => 'G2',      'kind' => 'note',  'label' => 'G2'],
                 'row1-key4-push' => ['value' => 'C_sus4',  'kind' => 'chord', 'label' => 'c'],
                 'row1-key4-pull' => ['value' => 'G_sus4',  'kind' => 'chord', 'label' => 'g'],
-                'row1-key5-push' => ['value' => 'G2',     'kind' => 'note',  'label' => 'G2'],
-                'row1-key5-pull' => ['value' => 'D2',     'kind' => 'note',  'label' => 'D2'],
+                'row1-key5-push' => ['value' => 'G2',      'kind' => 'note',  'label' => 'G2'],
+                'row1-key5-pull' => ['value' => 'D2',      'kind' => 'note',  'label' => 'D2'],
                 'row1-key6-push' => ['value' => 'G_sus4',  'kind' => 'chord', 'label' => 'g'],
                 'row1-key6-pull' => ['value' => 'D_sus4',  'kind' => 'chord', 'label' => 'd'],
 
-                'row2-key1-push' => ['value' => 'G#2',    'kind' => 'note',  'label' => 'G#2'],
-                'row2-key1-pull' => ['value' => 'B2',     'kind' => 'note',  'label' => 'B2'],
+                'row2-key1-push' => ['value' => 'G#2',     'kind' => 'note',  'label' => 'G#2'],
+                'row2-key1-pull' => ['value' => 'B2',      'kind' => 'note',  'label' => 'B2'],
                 'row2-key2-push' => ['value' => 'G#_sus4', 'kind' => 'chord', 'label' => 'g#'],
                 'row2-key2-pull' => ['value' => 'B_sus4',  'kind' => 'chord', 'label' => 'b'],
-                'row2-key3-push' => ['value' => 'F2',     'kind' => 'note',  'label' => 'F2'],
-                'row2-key3-pull' => ['value' => 'F2',     'kind' => 'note',  'label' => 'F2'],
+                'row2-key3-push' => ['value' => 'F2',      'kind' => 'note',  'label' => 'F2'],
+                'row2-key3-pull' => ['value' => 'F2',      'kind' => 'note',  'label' => 'F2'],
                 'row2-key4-push' => ['value' => 'F_sus4',  'kind' => 'chord', 'label' => 'f'],
                 'row2-key4-pull' => ['value' => 'F_sus4',  'kind' => 'chord', 'label' => 'f'],
-                'row2-key5-push' => ['value' => 'E2',     'kind' => 'note',  'label' => 'E2'],
-                'row2-key5-pull' => ['value' => 'A2',     'kind' => 'note',  'label' => 'A2'],
+                'row2-key5-push' => ['value' => 'E2',      'kind' => 'note',  'label' => 'E2'],
+                'row2-key5-pull' => ['value' => 'A2',      'kind' => 'note',  'label' => 'A2'],
                 'row2-key6-push' => ['value' => 'E_sus4',  'kind' => 'chord', 'label' => 'e'],
                 'row2-key6-pull' => ['value' => 'A_sus4',  'kind' => 'chord', 'label' => 'a'],
 
-                'row3-key1-push' => ['value' => 'Bb2',    'kind' => 'note',  'label' => 'Bb2'],
-                'row3-key1-pull' => ['value' => 'Eb2',    'kind' => 'note',  'label' => 'Eb2'],
-                'row3-key2-push' => ['value' => 'B2',     'kind' => 'note',  'label' => 'B2'],
-                'row3-key2-pull' => ['value' => 'G#2',    'kind' => 'note',  'label' => 'G#2'],
-                'row3-key3-push' => ['value' => 'D2',     'kind' => 'note',  'label' => 'D2'],
-                'row3-key3-pull' => ['value' => 'C2',     'kind' => 'note',  'label' => 'C2'],
-                'row3-key4-push' => ['value' => 'F#2',    'kind' => 'note',  'label' => 'F#2'],
-                'row3-key4-pull' => ['value' => 'F#2',    'kind' => 'note',  'label' => 'F#2'],
-                'row3-key5-push' => ['value' => 'C#2',    'kind' => 'note',  'label' => 'C#2'],
-                'row3-key5-pull' => ['value' => 'C#2',    'kind' => 'note',  'label' => 'C#2'],
-                'row3-key6-push' => ['value' => 'A2',     'kind' => 'note',  'label' => 'A2'],
-                'row3-key6-pull' => ['value' => 'E2',     'kind' => 'note',  'label' => 'E2'],
+                'row3-key1-push' => ['value' => 'Bb2',     'kind' => 'note',  'label' => 'Bb2'],
+                'row3-key1-pull' => ['value' => 'Eb2',     'kind' => 'note',  'label' => 'Eb2'],
+                'row3-key2-push' => ['value' => 'B2',      'kind' => 'note',  'label' => 'B2'],
+                'row3-key2-pull' => ['value' => 'G#2',     'kind' => 'note',  'label' => 'G#2'],
+                'row3-key3-push' => ['value' => 'D2',      'kind' => 'note',  'label' => 'D2'],
+                'row3-key3-pull' => ['value' => 'C2',      'kind' => 'note',  'label' => 'C2'],
+                'row3-key4-push' => ['value' => 'F#2',     'kind' => 'note',  'label' => 'F#2'],
+                'row3-key4-pull' => ['value' => 'F#2',     'kind' => 'note',  'label' => 'F#2'],
+                'row3-key5-push' => ['value' => 'C#2',     'kind' => 'note',  'label' => 'C#2'],
+                'row3-key5-pull' => ['value' => 'C#2',     'kind' => 'note',  'label' => 'C#2'],
+                'row3-key6-push' => ['value' => 'A2',      'kind' => 'note',  'label' => 'A2'],
+                'row3-key6-pull' => ['value' => 'E2',      'kind' => 'note',  'label' => 'E2'],
             ],
         ],
 
-        // 1. 12-11-10 GCF (3-row: row1=12, row2=11, row3=10)
         'GCF_12_11_10' => [
+            'topology' => '3-row',
+            'bass_layout' => '3x6',
             'treble' => [
                 'row1-key1-push'  => 'G3',  'row1-key1-pull'  => 'A3',
                 'row1-key2-push'  => 'B3',  'row1-key2-pull'  => 'C4',
@@ -234,8 +261,9 @@ return [
             ],
         ],
 
-        // 2. 11-10-2 GC# (3-row compact chromatic)
         'GC#_11_10_2' => [
+            'topology' => '3-row',
+            'bass_layout' => '2x4',
             'treble' => [
                 'row1-key1-push'  => 'G3',  'row1-key1-pull'  => 'A3',
                 'row1-key2-push'  => 'B3',  'row1-key2-pull'  => 'C4',
@@ -284,8 +312,9 @@ return [
             ],
         ],
 
-        // 3. 12-11-10 GC# Milleret Pignol
         'GC#_MP_MilleretPignol' => [
+            'topology' => 'hex',
+            'bass_layout' => '3x6',
             'treble' => [
                 'row1-key1-push'  => 'F3',  'row1-key1-pull'  => 'G3',
                 'row1-key2-push'  => 'D3',  'row1-key2-pull'  => 'F#3',
@@ -365,8 +394,9 @@ return [
             ],
         ],
 
-        // 4. 11-12-11-10 DGCF (4-row)
         'DGCF_11_12_11_10' => [
+            'topology' => '4-row',
+            'bass_layout' => '3x6',
             'treble' => [
                 'row1-key1-push'  => 'A3',  'row1-key1-pull'  => 'B3',
                 'row1-key2-push'  => 'D4',  'row1-key2-pull'  => 'C#4',
@@ -417,36 +447,37 @@ return [
                 'row4-key10-push' => 'F7',  'row4-key10-pull' => 'Bb6',
             ],
             'bass' => [
-                'row1-key1-push' => ['value' => 'D2',    'kind' => 'note',  'label' => 'D2'],
-                'row1-key1-pull' => ['value' => 'A2',    'kind' => 'note',  'label' => 'A2'],
-                'row1-key2-push' => ['value' => 'D_maj', 'kind' => 'chord', 'label' => 'd'],
-                'row1-key2-pull' => ['value' => 'A_maj', 'kind' => 'chord', 'label' => 'a'],
-                'row1-key3-push' => ['value' => 'G2',    'kind' => 'note',  'label' => 'G2'],
-                'row1-key3-pull' => ['value' => 'D2',    'kind' => 'note',  'label' => 'D2'],
-                'row1-key4-push' => ['value' => 'G_maj', 'kind' => 'chord', 'label' => 'g'],
-                'row1-key4-pull' => ['value' => 'D_maj', 'kind' => 'chord', 'label' => 'd'],
-                'row1-key5-push' => ['value' => 'C2',    'kind' => 'note',  'label' => 'C2'],
-                'row1-key5-pull' => ['value' => 'G2',    'kind' => 'note',  'label' => 'G2'],
-                'row1-key6-push' => ['value' => 'C_maj', 'kind' => 'chord', 'label' => 'c'],
-                'row1-key6-pull' => ['value' => 'G_maj', 'kind' => 'chord', 'label' => 'g'],
+                'row1-key1-push' => ['value' => 'D2',     'kind' => 'note',  'label' => 'D2'],
+                'row1-key1-pull' => ['value' => 'A2',     'kind' => 'note',  'label' => 'A2'],
+                'row1-key2-push' => ['value' => 'D_maj',  'kind' => 'chord', 'label' => 'd'],
+                'row1-key2-pull' => ['value' => 'A_maj',  'kind' => 'chord', 'label' => 'a'],
+                'row1-key3-push' => ['value' => 'G2',     'kind' => 'note',  'label' => 'G2'],
+                'row1-key3-pull' => ['value' => 'D2',     'kind' => 'note',  'label' => 'D2'],
+                'row1-key4-push' => ['value' => 'G_maj',  'kind' => 'chord', 'label' => 'g'],
+                'row1-key4-pull' => ['value' => 'D_maj',  'kind' => 'chord', 'label' => 'd'],
+                'row1-key5-push' => ['value' => 'C2',     'kind' => 'note',  'label' => 'C2'],
+                'row1-key5-pull' => ['value' => 'G2',     'kind' => 'note',  'label' => 'G2'],
+                'row1-key6-push' => ['value' => 'C_maj',  'kind' => 'chord', 'label' => 'c'],
+                'row1-key6-pull' => ['value' => 'G_maj',  'kind' => 'chord', 'label' => 'g'],
 
-                'row2-key1-push' => ['value' => 'F2',    'kind' => 'note',  'label' => 'F2'],
-                'row2-key1-pull' => ['value' => 'C2',    'kind' => 'note',  'label' => 'C2'],
-                'row2-key2-push' => ['value' => 'F_maj', 'kind' => 'chord', 'label' => 'f'],
-                'row2-key2-pull' => ['value' => 'C_maj', 'kind' => 'chord', 'label' => 'c'],
-                'row2-key3-push' => ['value' => 'E_min', 'kind' => 'chord', 'label' => 'em'],
-                'row2-key3-pull' => ['value' => 'A_min', 'kind' => 'chord', 'label' => 'am'],
-                'row2-key4-push' => ['value' => 'B_min', 'kind' => 'chord', 'label' => 'bm'],
-                'row2-key4-pull' => ['value' => 'E7',    'kind' => 'chord', 'label' => 'E7'],
-                'row2-key5-push' => ['value' => 'F#m',   'kind' => 'chord', 'label' => 'f#m'],
-                'row2-key5-pull' => ['value' => 'A7',    'kind' => 'chord', 'label' => 'A7'],
-                'row2-key6-push' => ['value' => 'Bb_maj','kind' => 'chord', 'label' => 'Bb'],
-                'row2-key6-pull' => ['value' => 'D7',    'kind' => 'chord', 'label' => 'D7'],
+                'row2-key1-push' => ['value' => 'F2',     'kind' => 'note',  'label' => 'F2'],
+                'row2-key1-pull' => ['value' => 'C2',     'kind' => 'note',  'label' => 'C2'],
+                'row2-key2-push' => ['value' => 'F_maj',  'kind' => 'chord', 'label' => 'f'],
+                'row2-key2-pull' => ['value' => 'C_maj',  'kind' => 'chord', 'label' => 'c'],
+                'row2-key3-push' => ['value' => 'E_min',  'kind' => 'chord', 'label' => 'em'],
+                'row2-key3-pull' => ['value' => 'A_min',  'kind' => 'chord', 'label' => 'am'],
+                'row2-key4-push' => ['value' => 'B_min',  'kind' => 'chord', 'label' => 'bm'],
+                'row2-key4-pull' => ['value' => 'E7',     'kind' => 'chord', 'label' => 'E7'],
+                'row2-key5-push' => ['value' => 'F#m',    'kind' => 'chord', 'label' => 'f#m'],
+                'row2-key5-pull' => ['value' => 'A7',     'kind' => 'chord', 'label' => 'A7'],
+                'row2-key6-push' => ['value' => 'Bb_maj', 'kind' => 'chord', 'label' => 'Bb'],
+                'row2-key6-pull' => ['value' => 'D7',     'kind' => 'chord', 'label' => 'D7'],
             ],
         ],
 
-        // 5. 11-12-11-10 ADGC (4-row)
         'ADGC_11_12_11_10' => [
+            'topology' => '4-row',
+            'bass_layout' => '3x6',
             'treble' => [
                 'row1-key1-push'  => 'A3',  'row1-key1-pull'  => 'B3',
                 'row1-key2-push'  => 'C#4', 'row1-key2-pull'  => 'D4',
@@ -525,8 +556,9 @@ return [
             ],
         ],
 
-        // 6. 11-10 GC (2-row full)
         'GC_11_10' => [
+            'topology' => '2-row',
+            'bass_layout' => '2x4',
             'treble' => [
                 'row1-key1-push'  => 'G3',  'row1-key1-pull'  => 'A3',
                 'row1-key2-push'  => 'B3',  'row1-key2-pull'  => 'C4',
@@ -572,8 +604,9 @@ return [
             ],
         ],
 
-        // 7. 11-10 DG (2-row full)
         'DG_11_10' => [
+            'topology' => '2-row',
+            'bass_layout' => '2x4',
             'treble' => [
                 'row1-key1-push'  => 'A3',  'row1-key1-pull'  => 'B3',
                 'row1-key2-push'  => 'C#4', 'row1-key2-pull'  => 'D4',
@@ -619,8 +652,9 @@ return [
             ],
         ],
 
-        // 8. 11-10 AD (2-row full)
         'AD_11_10' => [
+            'topology' => '2-row',
+            'bass_layout' => '2x4',
             'treble' => [
                 'row1-key1-push'  => 'A3',  'row1-key1-pull'  => 'B3',
                 'row1-key2-push'  => 'C#4', 'row1-key2-pull'  => 'D4',
@@ -666,4 +700,22 @@ return [
             ],
         ],
     ],
+
+    'default_abc' => <<<'ABC'
+X:3
+T:Grönsommarlåt
+R:Polska
+D:Hia hia ([[Grupper/Hoven Droven]])
+N:Komponerad av Pedro Blom basist i Hoven Droven
+O:Jämtland
+Z:Håkan Lidén
+M:3/4
+L:1/8
+K:A
+"A" A>c e2 a2 | "A" gb/g/ a>e- e>c | "D" df/d/ "A" cB/A/ "E7" B>G | "A" A>c e3 c/d/ |
+"A" (3e2 e2 e2 f>g | "A" (3a2 c'2 a2 e>c | "D" (3d2 f2 d2 "A" cB/A/ | "E7" B>G "A" A4 :|
+
+|: "A" e>d c>A c>e | "A" e>d c>A c>e | "E7" B>c (3ded (3cBA | "E7" G>g g>f f>e |
+"A" e>d c>A c>e | "A" e>d c>A c>e | "E7" B>c (3ded (3cBA | "E7" (3GBG "A" A4 :|]
+ABC,
 ];

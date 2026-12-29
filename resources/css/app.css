@@ -2,8 +2,8 @@
 @import "./studio/bpm.css";
 @import "./studio/tokens.css";
 @import "./studio/split-key.css";
-@import "./studio/banks.css";
 @import "./studio/workspace.css";
+@import "./studio/banks.css";
 @import "./studio/editor.css";
 @import "./studio/sheet.css";
 @import "./studio/print.css";

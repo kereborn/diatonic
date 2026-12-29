@@ -1,3 +1,11 @@
+@php
+    $bassRows = max(1, (int) ($topologyMeta['bass_rows'] ?? 4));
+    $bassCols = max(1, (int) ($topologyMeta['bass_cols'] ?? 2));
+    $bassLayout = (string) ($topologyMeta['bass_layout'] ?? "{$bassCols}x{$bassRows}");
+    $bassShape = (string) ($topologyMeta['bass_shape'] ?? 'square');
+    $bassColumns = array_chunk($bassKeys ?? [], $bassRows);
+@endphp
+
 <div
     class="studio-shell"
     x-data="studioEngine({
@@ -61,7 +69,6 @@
             </button>
         </div>
 
-
         <div class="bpm-control" role="group" aria-label="Tempo BPM">
             <button
                 type="button"
@@ -103,8 +110,8 @@
                 </svg>
             </button>
         </div>
-
     </header>
+
     @include('livewire.studio.menu-bar')
 
     <div class="studio-triptych min-content no-print">
@@ -112,23 +119,38 @@
             <div class="studio-panel__title">Bass Bank</div>
             <div class="bank-scroll squeezebox-bellows">
                 <div
-                    class="bank-grid--bass"
-                    style="--bass-cols: {{ $topologyMeta['bass_cols'] ?? 4 }};"
+                    @class([
+                        'bank-grid--bass',
+                        'is-mirrored-y' => $mirrorBassY ?? false,
+                    ])
+                    data-bass-layout="{{ $bassLayout }}"
+                    data-bass-cols="{{ $bassCols }}"
+                    data-bass-rows="{{ $bassRows }}"
+                    data-bass-shape="{{ $bassShape }}"
+                    wire:key="bass-bank-{{ $topology }}-{{ $tuning }}-{{ $bassLayout }}-{{ (int) ($mirrorBassY ?? false) }}"
                 >
-                    @foreach ($bassKeys as $index => $key)
-                        <x-split-key
-                            :id="$key['id']"
-                            group="bass"
-                            :rank="$key['rank'] ?? 'row1'"
-                            :index="$index"
-                            :top-label="$key['topLabel'] ?? '—'"
-                            :bottom-label="$key['bottomLabel'] ?? '—'"
-                            :top-value="$key['topValue'] ?? ''"
-                            :bottom-value="$key['bottomValue'] ?? ''"
-                            :direction="$bellowsDirection"
-                            :kind="$key['kind'] ?? 'note'"
-                            :wire:key="'treble-' . $tuning . '-' . $bellowsDirection . '-' . ($key['id'] ?? $rank . '-' . $index)"
-                        />
+                    @foreach ($bassColumns as $colIndex => $colKeys)
+                        <div
+                            class="bass-col"
+                            data-col="{{ $colIndex }}"
+                            wire:key="bass-col-{{ $colIndex }}"
+                        >
+                            @foreach ($colKeys as $key)
+                                <x-split-key
+                                    :id="$key['id']"
+                                    group="bass"
+                                    :rank="$key['rank'] ?? 'row1'"
+                                    :index="$key['index'] ?? $loop->index"
+                                    :top-label="$key['topLabel'] ?? '—'"
+                                    :bottom-label="$key['bottomLabel'] ?? '—'"
+                                    :top-value="$key['topValue'] ?? ''"
+                                    :bottom-value="$key['bottomValue'] ?? ''"
+                                    :direction="$bellowsDirection"
+                                    :kind="$key['kind'] ?? 'note'"
+                                    :wire:key="'bass-' . $tuning . '-' . $bellowsDirection . '-' . ($key['id'] ?? $colIndex . '-' . $loop->index)"
+                                />
+                            @endforeach
+                        </div>
                     @endforeach
                 </div>
             </div>
@@ -142,19 +164,16 @@
         <section class="studio-panel treble" x-show="visibility.treble" x-cloak>
             <div class="studio-panel__title">Treble Bank ({{ $topology }})</div>
             <div class="bank-scroll squeezebox-bellows">
-                <div class="bank-grid--treble {{ !empty($topologyMeta['hex']) ? 'bank-grid--hex' : '' }}">
+                <div class="bank-grid--treble is-mirrored-y">
                     @foreach ($trebleRows as $rank => $keys)
-                        @php
-                            $stagger = $topologyMeta['stagger'][$rank] ?? 0;
-                        @endphp
                         <div
                             class="bank-rank"
                             data-rank="{{ $rank }}"
-                            style="--rank-stagger-units: {{ $stagger }};"
+                            wire:key="treble-rank-{{ $topology }}-{{ $tuning }}-{{ $rank }}"
                         >
                             @foreach ($keys as $index => $key)
                                 <x-split-key
-                                    :id="$key['id'] ?? 'treble-' . $rank . '-' . $index"
+                                    :id="$key['id']"
                                     group="treble"
                                     :rank="$rank"
                                     :index="$index"
@@ -163,10 +182,9 @@
                                     :top-value="$key['topValue'] ?? ''"
                                     :bottom-value="$key['bottomValue'] ?? ''"
                                     :direction="$bellowsDirection"
-                                    kind="note"
-                                    :wire:key="'bass-' . $tuning . '-' . $bellowsDirection . '-' . $key['id']"
+                                    :kind="$key['kind'] ?? 'note'"
+                                    :wire:key="'treble-' . $tuning . '-' . $bellowsDirection . '-' . ($key['id'] ?? $rank . '-' . $index)"
                                 />
-
                             @endforeach
                         </div>
                     @endforeach
