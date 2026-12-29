@@ -190,6 +190,11 @@ class BankHydrator
      * @param  array<string, list<array<string, mixed>>>  $trebleRows
      * @return array<string, string>  e.g. ['A4' => '1R1', 'E5' => '6R1']
      */
+
+    /**
+     * @param  array<string, list<array<string, mixed>>>  $trebleRows
+     * @return array<string, string>  e.g. ['A4' => '1R1', 'E5' => '6R1']
+     */
     public function buildTabButtonRowMap(array $trebleRows, string $direction = 'push'): array
     {
         $map = [];
@@ -209,17 +214,71 @@ class BankHydrator
                     ? ($key['bottomValue'] ?? '')
                     : ($key['topValue'] ?? '');
 
-                $pitch = strtoupper(trim((string) $pitch));
-                if ($pitch === '') {
+                $normalized = $this->normalizePitch((string) $pitch);
+                if ($normalized === '') {
                     continue;
                 }
 
                 $buttonNr = ((int) ($key['index'] ?? 0)) + 1;
-                $map[$pitch] ??= "{$buttonNr}R{$rowNum}";
+                $code = "{$buttonNr}R{$rowNum}";
+
+                $map[$normalized] ??= $code;
+
+                foreach ($this->enharmonicVariants($normalized) as $variant) {
+                    $map[$variant] ??= $code;
+                }
             }
         }
 
         return $map;
     }
+
+    protected function normalizePitch(string $pitch): string
+    {
+        $pitch = strtoupper(trim($pitch));
+        if (! preg_match('/^([A-G])([#B]?)(-?\d+)$/', $pitch, $m)) {
+            return '';
+        }
+
+        return $m[1] . $m[2] . $m[3];
+    }
+
+    /**
+     * @return list<string>
+     */
+    protected function enharmonicVariants(string $pitch): array
+    {
+        if (! preg_match('/^([A-G])([#B])(-?\d+)$/', $pitch, $m)) {
+            return [];
+        }
+
+        [, $letter, $acc, $oct] = $m;
+        $pair = $acc === '#' ? "{$letter}#" : "{$letter}B";
+
+        $map = [
+            'C#' => 'DB', 'DB' => 'C#',
+            'D#' => 'EB', 'EB' => 'D#',
+            'F#' => 'GB', 'GB' => 'F#',
+            'G#' => 'AB', 'AB' => 'G#',
+            'A#' => 'BB', 'BB' => 'A#',
+        ];
+
+        $alt = $map[$pair] ?? null;
+
+        return $alt ? [$alt . $oct] : [];
+    }
+
+    /**
+     * @param  array<string, list<array<string, mixed>>>  $trebleRows
+     * @return array{push: array<string, string>, pull: array<string, string>}
+     */
+    public function buildTabButtonRowMaps(array $trebleRows): array
+    {
+        return [
+            'push' => $this->buildTabButtonRowMap($trebleRows, 'push'),
+            'pull' => $this->buildTabButtonRowMap($trebleRows, 'pull'),
+        ];
+    }
+
 
 }

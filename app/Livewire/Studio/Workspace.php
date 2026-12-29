@@ -183,15 +183,17 @@ class Workspace extends Component
         ]);
     }
 
+    /** @var array<string, string> */
+    public array $tabPullButtonRowMap = [];
 
     protected function rebuildTabButtonRowMap(?BankHydrator $hydrator = null): void
     {
         $hydrator ??= app(BankHydrator::class);
+        $rows = $this->trebleRows ?? [];
 
-        $this->tabButtonRowMap = $hydrator->buildTabButtonRowMap(
-            $this->trebleRows ?? [],
-            $this->bellowsDirection ?: 'push',
-        );
+        $this->tabButtonRowMap = $hydrator->buildTabButtonRowMap($rows, 'push');
+        $this->tabPullButtonRowMap = $hydrator->buildTabButtonRowMap($rows, 'pull');
     }
+
 
 }

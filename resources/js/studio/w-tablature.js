@@ -16,6 +16,32 @@ const KEY_ACCIDENTALS = {
     Cb: { B: 'b', E: 'b', A: 'b', D: 'b', G: 'b', C: 'b', F: 'b' },
 };
 
+const ENHARMONIC_MAP = {
+    'C#': 'DB', DB: 'C#',
+    'D#': 'EB', EB: 'D#',
+    'F#': 'GB', GB: 'F#',
+    'G#': 'AB', AB: 'G#',
+    'A#': 'BB', BB: 'A#',
+};
+
+function resolveButtonRow(buttonRowMap, pitch) {
+    if (!buttonRowMap || !pitch) return '*';
+
+    const upper = String(pitch).trim().toUpperCase();
+    if (buttonRowMap[upper]) return buttonRowMap[upper];
+
+    const match = upper.match(/^([A-G][#B]?)(-?\d+)$/);
+    if (!match) return '*';
+
+    const [, note, oct] = match;
+    const altNote = ENHARMONIC_MAP[note];
+    if (altNote && buttonRowMap[`${altNote}${oct}`]) {
+        return buttonRowMap[`${altNote}${oct}`];
+    }
+
+    return buttonRowMap[note] ?? '*';
+}
+
 function parseKeyMap(abc) {
     const match = abc.match(/^K:\s*([A-G][#b]?)/m);
     return match ? { ...(KEY_ACCIDENTALS[match[1]] ?? {}) } : {};
@@ -82,7 +108,16 @@ function tokenizeStaff(line, keyAcc) {
     return tokens;
 }
 
-export function applyWTablature(abc, buttonRowMap = {}, { showNotes = true, showButtonRows = true } = {}) {
+export function applyWTablature(
+    abc,
+    buttonRowMap = {},
+    {
+        showNotes = true,
+        showButtonRows = true,
+        showPullButtons = false,
+        pullButtonRowMap = {},
+    } = {},
+) {
     const keyAcc = parseKeyMap(abc);
     const lines = abc.split(/\r?\n/);
     const out = [];
@@ -116,7 +151,11 @@ export function applyWTablature(abc, buttonRowMap = {}, { showNotes = true, show
         }
 
         if (showButtonRows) {
-            out.push(`w: ${tokens.map((t) => (t.kind === 'rest' ? '*' : (buttonRowMap[t.pitch] ?? '*'))).join(' ')}`);
+            out.push(`w: ${tokens.map((t) => (t.kind === 'rest' ? '*' : resolveButtonRow(buttonRowMap, t.pitch))).join(' ')}`);
+        }
+
+        if (showPullButtons) {
+            out.push(`w: ${tokens.map((t) => (t.kind === 'rest' ? '*' : resolveButtonRow(pullButtonRowMap, t.pitch))).join(' ')}`);
         }
     }
 

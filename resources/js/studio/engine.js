@@ -28,6 +28,7 @@ export function studioEngine(initial = {}) {
         bellowsDirection: initial.bellowsDirection ?? 'push',
         keyOrientation: 'horizontal',
         buttonRowMap: initial.buttonRowMap ?? {},
+        pullButtonRowMap: initial.pullButtonRowMap ?? {},
 
         isPlaying: false,
         isPaused: false,
@@ -42,6 +43,7 @@ export function studioEngine(initial = {}) {
             highlights: true,
             tabNoteNames: true,
             tabButtonRows: true,
+            tabPullButtons: false,
         },
 
         init() {
@@ -109,10 +111,35 @@ export function studioEngine(initial = {}) {
             if (!source.trim()) {
                 return '';
             }
-            return applyWTablature(source, this.buttonRowMap, {
+            const maps = this.buildLiveButtonRowMaps();
+            return applyWTablature(source, maps.push, {
                 showNotes: Boolean(this.visibility.tabNoteNames),
                 showButtonRows: Boolean(this.visibility.tabButtonRows),
+                showPullButtons: Boolean(this.visibility.tabPullButtons),
+                pullButtonRowMap: maps.pull,
             });
+        },
+
+        buildLiveButtonRowMaps() {
+            const push = { ...(this.buttonRowMap || {}) };
+            const pull = { ...(this.pullButtonRowMap || {}) };
+            const buttons = document.querySelectorAll('.split-key[data-group="treble"][data-key]');
+
+            for (const btn of buttons) {
+                const rowMatch = String(btn.dataset.rank || '').match(/\d+/);
+                const rowNum = rowMatch ? Number(rowMatch[0]) : 0;
+                const index = Number(btn.dataset.index);
+                if (rowNum <= 0 || !Number.isFinite(index)) continue;
+
+                const code = `${index + 1}R${rowNum}`;
+                const topPitch = String(btn.dataset.top || '').trim().toUpperCase();
+                const bottomPitch = String(btn.dataset.bottom || '').trim().toUpperCase();
+
+                if (topPitch && !push[topPitch]) push[topPitch] = code;
+                if (bottomPitch && !pull[bottomPitch]) pull[bottomPitch] = code;
+            }
+
+            return { push, pull };
         },
 
         renderSheet({ force = true } = {}) {
@@ -135,6 +162,11 @@ export function studioEngine(initial = {}) {
 
             if (payload.buttonRowMap && typeof payload.buttonRowMap === 'object') {
                 this.buttonRowMap = payload.buttonRowMap;
+                shouldRenderSheet = true;
+            }
+
+            if (payload.pullButtonRowMap && typeof payload.pullButtonRowMap === 'object') {
+                this.pullButtonRowMap = payload.pullButtonRowMap;
                 shouldRenderSheet = true;
             }
 
@@ -242,6 +274,7 @@ export function studioEngine(initial = {}) {
                 (key === 'sheet' && this.visibility.sheet)
                 || key === 'tabNoteNames'
                 || key === 'tabButtonRows'
+                || key === 'tabPullButtons'
             ) {
                 sheet?.scheduleRender(this.getRenderableAbc(), { force: true });
             }

@@ -30,6 +30,16 @@
             >
                 w: Buttons
             </button>
+            <button
+                type="button"
+                class="studio-btn studio-btn--toggle"
+                :class="{ 'is-active': visibility.tabPullButtons }"
+                :aria-pressed="visibility.tabPullButtons ? 'true' : 'false'"
+                @click="visibility.tabPullButtons = !visibility.tabPullButtons; renderSheet()"
+            >
+                w: Pull
+            </button>
+
         </div>
 
 

@@ -14,6 +14,8 @@
         bpm: @js($bpm),
         bellowsDirection: @js($bellowsDirection),
         buttonRowMap: @js($tabButtonRowMap ?? []),
+        pullButtonRowMap: @js($tabPullButtonRowMap ?? []),
+
 
     })"
     x-init="
@@ -21,7 +23,12 @@
         $watch('$wire.tablatureEvents', (val) => sync({ events: val, bpm: $wire.bpm }));
         $watch('$wire.bpm', (val) => sync({ bpm: val }));
         $watch('$wire.tabButtonRowMap', (val) => sync({ buttonRowMap: val }));
-        $watch('$wire.bellowsDirection', (val) => sync({ bellowsDirection: val, buttonRowMap: $wire.tabButtonRowMap }));
+        $watch('$wire.tabPullButtonRowMap', (val) => sync({ pullButtonRowMap: val }));
+        $watch('$wire.bellowsDirection', (val) => sync({
+            bellowsDirection: val,
+            buttonRowMap: $wire.tabButtonRowMap,
+            pullButtonRowMap: $wire.tabPullButtonRowMap,
+        }));
 
     "
     :class="{
