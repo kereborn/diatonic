@@ -232,7 +232,7 @@ export function createDiatonicPlayer() {
             const now = audioCtx.currentTime;
             const gainNode = audioCtx.createGain();
             const isBass = group === 'bass';
-            const peak = isBass ? 0.14 : 0.18;
+            const peak = 0.14;
             const perVoicePeak = peak / Math.max(1, Math.sqrt(midis.length));
 
             gainNode.gain.setValueAtTime(0.0001, now);
@@ -241,7 +241,7 @@ export function createDiatonicPlayer() {
 
             const oscillators = midis.map((midi) => {
                 const osc = audioCtx.createOscillator();
-                osc.type = isBass ? 'triangle' : 'sawtooth';
+                osc.type = 'triangle';
                 osc.frequency.setValueAtTime(midiToFrequency(midi), now);
                 osc.connect(gainNode);
                 osc.start(now);

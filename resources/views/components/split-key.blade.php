@@ -9,6 +9,7 @@
     'bottomValue' => '',
     'direction' => 'push',
     'kind' => 'note',
+    'orientation' => 'horizontal',
 ])
 
 @php
@@ -31,7 +32,9 @@
     data-bottom="{{ $hasBottom ? $bottomValue : '' }}"
     data-direction="{{ $direction }}"
     data-kind="{{ $kind }}"
+    data-orientation="{{ $orientation }}"
     data-empty="{{ $isEmpty ? 'true' : 'false' }}"
+    :data-orientation="keyOrientation ?? '{{ $orientation }}'"
     @if ($isEmpty)
         disabled
     aria-disabled="true"

@@ -293,6 +293,14 @@
         align-items: start;
     }
 
+    .studio-mid-section{
+        max-width: 60dvw;
+    }
+
+    .studio-triptych.min-content {
+        width:min-content;
+    }
+
     @media (max-width: 1100px) {
         .studio-triptych {
             grid-template-columns: 1fr;

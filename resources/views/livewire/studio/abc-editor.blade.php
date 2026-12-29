@@ -1,20 +1,11 @@
 <section class="studio-panel abc-editor-panel no-print" x-show="visibility.abc" x-cloak>
-    <div class="studio-panel__title">ABC Editor</div>
 
     <div class="abc-editor__toolbar">
-        <label class="studio-field">
-            <span>Voice</span>
-            <select wire:model.live="voiceMode" class="studio-select">
-                <option value="both">Both</option>
-                <option value="treble">Treble</option>
-                <option value="bass">Bass</option>
-            </select>
-        </label>
 
-        <button type="button" class="studio-btn" wire:click="newAbc">New ABC</button>
+        <button type="button" class="studio-btn" wire:click="newAbc">New</button>
 
         <label class="studio-btn">
-            <span>Import ABC</span>
+            <span>Import</span>
             <input
                 type="file"
                 accept=".abc,.txt"
@@ -30,9 +21,12 @@
             >
         </label>
 
-        <button type="button" class="studio-btn" @click="exportMidi()">Export MIDI</button>
-        <button type="button" class="studio-btn" @click="printSheet()">Print Sheet + Tab</button>
+        <button type="button" class="studio-btn" @click="exportMidi()">MIDI</button>
+        <button type="button" class="studio-btn" @click="printSheet()">Print</button>
     </div>
+
+    <div class="studio-panel__title">ABC Editor</div>
+
 
     <textarea
         class="abc-editor__textarea"

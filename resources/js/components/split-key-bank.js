@@ -6,6 +6,8 @@ export function createSplitKeyBankState(audioEngine = null) {
     return {
         activePointers: new Map(),
         playbackHighlights: {},
+        playbackVoices: new Map(),
+        _playbackReleaseTimer: null,
         _blurHandler: null,
 
         initBank() {
@@ -21,11 +23,48 @@ export function createSplitKeyBankState(audioEngine = null) {
                 window.removeEventListener('blur', this._blurHandler);
                 this._blurHandler = null;
             }
+            this.clearPlaybackVoices();
             this.clearAllPointers();
         },
 
         setPlaybackHighlights(nextMap = {}) {
             this.playbackHighlights = nextMap && typeof nextMap === 'object' ? { ...nextMap } : {};
+        },
+
+        clearPlaybackVoices() {
+            if (this._playbackReleaseTimer !== null) {
+                window.clearTimeout(this._playbackReleaseTimer);
+                this._playbackReleaseTimer = null;
+            }
+            for (const voiceKey of this.playbackVoices.values()) {
+                audio.stop(voiceKey);
+            }
+            this.playbackVoices.clear();
+        },
+
+        setPlaybackVoices(specs = [], gateMs = null) {
+            this.clearPlaybackVoices();
+
+            for (const spec of specs) {
+                if (!spec || !spec.value) {
+                    continue;
+                }
+                const voiceKey = audio.play(spec.value, spec.direction, {
+                    group: spec.group ?? 'treble',
+                    kind: spec.kind ?? 'note',
+                    durationMs: gateMs,
+                });
+                if (voiceKey) {
+                    this.playbackVoices.set(spec.id ?? voiceKey, voiceKey);
+                }
+            }
+
+            if (typeof gateMs === 'number' && gateMs > 0 && this.playbackVoices.size > 0) {
+                this._playbackReleaseTimer = window.setTimeout(() => {
+                    this._playbackReleaseTimer = null;
+                    this.clearPlaybackVoices();
+                }, gateMs);
+            }
         },
 
         classFor(key) {
@@ -50,6 +89,10 @@ export function createSplitKeyBankState(audioEngine = null) {
 
         resolveDirection(event, el) {
             const rect = el.getBoundingClientRect();
+            if (el.dataset.orientation === 'vertical') {
+                const midpoint = rect.left + rect.width / 2;
+                return event.clientX <= midpoint ? 'pull' : 'push';
+            }
             const midpoint = rect.top + rect.height / 2;
             return event.clientY <= midpoint ? 'push' : 'pull';
         },

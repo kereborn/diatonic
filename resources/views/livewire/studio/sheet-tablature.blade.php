@@ -2,8 +2,8 @@
     class="sheet-panel"
     x-show="visibility.sheet"
     x-cloak
-    @studio-abc-change.window="renderSheet($event.detail.abc)"
-    @studio-engine-sync.window="renderSheet($event.detail.abc)"
+    @studio-abc-change.window="scheduleSheetRender($event.detail.abc, { force: true })"
+    @studio-engine-sync.window="scheduleSheetRender($event.detail.abc)"
 >
     <div class="studio-panel__title no-print">Sheet Music &amp; Tablature</div>
 
