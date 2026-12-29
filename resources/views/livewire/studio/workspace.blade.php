@@ -114,7 +114,11 @@
 
     @include('livewire.studio.menu-bar')
 
-    <div class="studio-triptych min-content no-print">
+    <div
+        class="studio-triptych no-print"
+        :data-bass="visibility.bass ? 'visible' : 'hidden'"
+        :data-treble="visibility.treble ? 'visible' : 'hidden'"
+    >
         <section class="studio-panel bass" x-show="visibility.bass" x-cloak>
             <div class="studio-panel__title">Bass Bank</div>
             <div class="bank-scroll squeezebox-bellows">

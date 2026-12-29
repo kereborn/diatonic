@@ -1,11 +1,9 @@
+:root {
+    --button-size: 3rem;
+    --button-padding: 0.375rem 0.75rem;
+}
+
 @layer components {
-
-    @media (max-width: 1100px) {
-        .studio-triptych {
-            grid-template-columns: 1fr;
-        }
-    }
-
     /* 1. Root shell fills 100% of the viewport */
     .studio-shell {
         display: flex;
@@ -19,110 +17,7 @@
         color: var(--studio-text);
     }
 
-    /* 2. Main 3-column grid:
-          Col 1: Bass bank (exact content width)
-          Col 2: ABC Editor + Sheet Music (fills ALL remaining width)
-          Col 3: Treble bank (exact content width)
-    */
-    .studio-workspace,
-    .studio-main-grid,
-    .studio-triptych {
-        display: grid;
-        grid-template-columns: max-content minmax(0, 1fr) max-content;
-        gap: 0.75rem;
-        align-items: start;
-        width: 100%;
-        min-width: 0;
-        box-sizing: border-box;
-    }
-
-    @media (max-width: 1100px) {
-        .studio-workspace,
-        .studio-main-grid,
-        .studio-triptych {
-            grid-template-columns: minmax(0, 1fr);
-        }
-    }
-
-    /* 3. Panels: never overflow or overlap sibling grid tracks */
-    .studio-panel {
-        display: flex;
-        flex-direction: column;
-        gap: 0.75rem;
-        min-width: 0;
-        padding: 0.75rem;
-        background-color: var(--studio-surface);
-        border: 1px solid var(--studio-border);
-        border-radius: 0.5rem;
-        box-sizing: border-box;
-    }
-
-    /* 4. Bass & Treble banks: shrink-wrap tightly to keys */
-    .studio-panel.bass,
-    .studio-panel.treble {
-        width: min-content;
-        min-width: min-content;
-        max-width: max-content;
-        flex: 0 0 auto;
-        justify-self: start;
-        overflow: visible;
-    }
-
-    .studio-panel.bass .bank-scroll,
-    .studio-panel.treble .bank-scroll {
-        width: max-content;
-        max-width: 100%;
-        padding: calc(var(--ring-width, 2px) + 0.5rem);
-        overflow-x: auto;
-        box-sizing: border-box;
-    }
-
-    /* 5. Middle column (ABC Editor + Sheet Music): take 100% of the 1fr track */
-    .studio-center,
-    .studio-main-column,
-    .studio-sheet-column,
-    .studio-editor-column {
-        display: flex;
-        flex-direction: column;
-        gap: 0.75rem;
-        width: 100%;
-        min-width: 0;
-    }
-
-    .studio-panel.abc,
-    .studio-panel.abc-editor-panel,
-    .studio-panel.sheet,
-    .sheet-panel {
-        width: 100%;
-        min-width: 0;
-        overflow: hidden;
-    }
-
-    .abc-editor__textarea {
-        width: 100%;
-        min-width: 0;
-        box-sizing: border-box;
-    }
-
-    .sheet-canvas {
-        width: 100%;
-        min-width: 0;
-        overflow-x: auto;
-    }
-}
-@layer components {
-    .studio-shell {
-        display: flex;
-        flex-direction: column;
-        gap: 0.75rem;
-        width: 100%;
-        min-height: 100dvh;
-        padding: 0.75rem;
-        box-sizing: border-box;
-        background-color: var(--studio-bg);
-        color: var(--studio-text);
-    }
-
+    /* 2. Topbar, controls, menu bar */
     .studio-topbar,
     .studio-controls-bar,
     .studio-menu-bar {
@@ -168,7 +63,8 @@
         align-items: center;
         justify-content: center;
         gap: 0.35rem;
-        padding: 0.375rem 0.75rem;
+        min-height: var(--button-size);
+        padding: var(--button-padding);
         font-size: 0.8125rem;
         font-weight: 600;
         line-height: 1.2;
@@ -179,6 +75,13 @@
         cursor: pointer;
         box-sizing: border-box;
         transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+    }
+
+    .studio-btn--icon {
+        width: var(--button-size);
+        min-width: var(--button-size);
+        height: var(--button-size);
+        padding: 0;
     }
 
     .studio-btn:hover:not(:disabled),
@@ -200,6 +103,11 @@
         color: var(--studio-active-fg);
     }
 
+    /* 3. Main 3-column grid:
+          Col 1: Bass bank (exact content width)
+          Col 2: ABC Editor + Sheet Music (fills ALL remaining width)
+          Col 3: Treble bank (exact content width)
+    */
     .studio-workspace,
     .studio-main-grid,
     .studio-triptych {
@@ -212,14 +120,30 @@
         box-sizing: border-box;
     }
 
+    .studio-triptych[data-bass="hidden"] {
+        grid-template-columns: minmax(0, 1fr) auto;
+    }
+
+    .studio-triptych[data-treble="hidden"] {
+        grid-template-columns: auto minmax(0, 1fr);
+    }
+
+    .studio-triptych[data-bass="hidden"][data-treble="hidden"] {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
     @media (max-width: 1100px) {
         .studio-workspace,
         .studio-main-grid,
-        .studio-triptych {
+        .studio-triptych,
+        .studio-triptych[data-bass="hidden"],
+        .studio-triptych[data-treble="hidden"],
+        .studio-triptych[data-bass="hidden"][data-treble="hidden"] {
             grid-template-columns: minmax(0, 1fr);
         }
     }
 
+    /* 4. Panels: never overflow or overlap sibling grid tracks */
     .studio-panel {
         display: flex;
         flex-direction: column;
@@ -240,11 +164,12 @@
         letter-spacing: 0.04em;
     }
 
+    /* 5. Bass & Treble banks: shrink-wrap tightly to keys */
     .studio-panel.bass,
     .studio-panel.treble {
-        width: max-content;
+        width: min-content;
         min-width: min-content;
-        max-width: none;
+        max-width: 100%;
         flex: 0 0 auto;
         justify-self: start;
         overflow: visible;
@@ -272,15 +197,23 @@
         width: max-content;
     }
 
+    /* 6. Middle column (ABC Editor + Sheet Music): take 100% of the 1fr track */
     .studio-center,
     .studio-main-column,
     .studio-sheet-column,
-    .studio-editor-column {
+    .studio-editor-column,
+    .studio-triptych .studio-mid-section {
         display: flex;
         flex-direction: column;
         gap: 0.75rem;
         width: 100%;
         min-width: 0;
+        max-width: 100%;
+    }
+
+    .studio-triptych .studio-mid-section > * {
+        min-width: 0;
+        max-width: 100%;
     }
 
     .studio-panel.abc,
@@ -302,5 +235,12 @@
         width: 100%;
         min-width: 0;
         overflow-x: auto;
+    }
+
+    .sheet-canvas svg {
+        display: block;
+        width: 100%;
+        max-width: 100%;
+        height: auto;
     }
 }
