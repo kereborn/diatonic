@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "./studio/bpm.css";
 @import "./studio/tokens.css";
 @import "./studio/split-key.css";
 @import "./studio/banks.css";

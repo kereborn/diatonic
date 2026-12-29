@@ -1,51 +1,190 @@
 @layer components {
+
+    @media (max-width: 1100px) {
+        .studio-triptych {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    /* 1. Root shell fills 100% of the viewport */
     .studio-shell {
         display: flex;
         flex-direction: column;
-        gap: 1rem;
-        min-height: 100vh;
-        padding: 1rem;
-        background-color: #f8fafc;
-        color: #0f172a;
+        gap: 0.75rem;
+        width: 100%;
+        min-height: 100dvh;
+        padding: 0.75rem;
+        box-sizing: border-box;
+        background-color: var(--studio-bg);
+        color: var(--studio-text);
     }
 
-    .studio-topbar {
+    /* 2. Main 3-column grid:
+          Col 1: Bass bank (exact content width)
+          Col 2: ABC Editor + Sheet Music (fills ALL remaining width)
+          Col 3: Treble bank (exact content width)
+    */
+    .studio-workspace,
+    .studio-main-grid,
+    .studio-triptych {
+        display: grid;
+        grid-template-columns: max-content minmax(0, 1fr) max-content;
+        gap: 0.75rem;
+        align-items: start;
+        width: 100%;
+        min-width: 0;
+        box-sizing: border-box;
+    }
+
+    @media (max-width: 1100px) {
+        .studio-workspace,
+        .studio-main-grid,
+        .studio-triptych {
+            grid-template-columns: minmax(0, 1fr);
+        }
+    }
+
+    /* 3. Panels: never overflow or overlap sibling grid tracks */
+    .studio-panel {
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
+        min-width: 0;
+        padding: 0.75rem;
+        background-color: var(--studio-surface);
+        border: 1px solid var(--studio-border);
+        border-radius: 0.5rem;
+        box-sizing: border-box;
+    }
+
+    /* 4. Bass & Treble banks: shrink-wrap tightly to keys */
+    .studio-panel.bass,
+    .studio-panel.treble {
+        width: min-content;
+        min-width: min-content;
+        max-width: max-content;
+        flex: 0 0 auto;
+        justify-self: start;
+        overflow: visible;
+    }
+
+    .studio-panel.bass .bank-scroll,
+    .studio-panel.treble .bank-scroll {
+        width: max-content;
+        max-width: 100%;
+        padding: calc(var(--ring-width, 2px) + 0.5rem);
+        overflow-x: auto;
+        box-sizing: border-box;
+    }
+
+    /* 5. Middle column (ABC Editor + Sheet Music): take 100% of the 1fr track */
+    .studio-center,
+    .studio-main-column,
+    .studio-sheet-column,
+    .studio-editor-column {
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
+        width: 100%;
+        min-width: 0;
+    }
+
+    .studio-panel.abc,
+    .studio-panel.abc-editor-panel,
+    .studio-panel.sheet,
+    .sheet-panel {
+        width: 100%;
+        min-width: 0;
+        overflow: hidden;
+    }
+
+    .abc-editor__textarea {
+        width: 100%;
+        min-width: 0;
+        box-sizing: border-box;
+    }
+
+    .sheet-canvas {
+        width: 100%;
+        min-width: 0;
+        overflow-x: auto;
+    }
+}
+@layer components {
+    .studio-shell {
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
+        width: 100%;
+        min-height: 100dvh;
+        padding: 0.75rem;
+        box-sizing: border-box;
+        background-color: var(--studio-bg);
+        color: var(--studio-text);
+    }
+
+    .studio-topbar,
+    .studio-controls-bar,
+    .studio-menu-bar {
         display: flex;
         flex-wrap: wrap;
         align-items: center;
         justify-content: space-between;
-        gap: 0.75rem;
-        padding: 0.75rem 1rem;
-        background-color: #ffffff;
-        border: 1px solid #e2e8f0;
+        gap: 0.625rem 1rem;
+        padding: 0.625rem 0.875rem;
+        background-color: var(--studio-surface);
+        border: 1px solid var(--studio-border);
         border-radius: 0.5rem;
+        box-sizing: border-box;
     }
 
-    .studio-transport {
+    .studio-transport,
+    .studio-toolbar-group,
+    .abc-editor__toolbar {
         display: flex;
         flex-wrap: wrap;
         align-items: center;
         gap: 0.5rem;
     }
 
-    .studio-btn {
+    .studio-field,
+    .studio-toggle {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.375rem;
+        font-size: 0.8125rem;
+        font-weight: 500;
+        white-space: nowrap;
+        cursor: pointer;
+        user-select: none;
+    }
+
+    .studio-btn,
+    .studio-input,
+    .studio-select,
+    .abc-editor__toolbar button,
+    .studio-menu-bar button {
         display: inline-flex;
         align-items: center;
         justify-content: center;
         gap: 0.35rem;
-        padding: 0.4rem 0.75rem;
+        padding: 0.375rem 0.75rem;
         font-size: 0.8125rem;
         font-weight: 600;
+        line-height: 1.2;
         border-radius: 0.375rem;
-        border: 1px solid #cbd5e1;
-        background-color: #ffffff;
-        color: #0f172a;
+        border: 1px solid var(--studio-border-strong);
+        background-color: var(--studio-surface-muted, var(--studio-surface));
+        color: var(--studio-text);
         cursor: pointer;
+        box-sizing: border-box;
         transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
     }
 
-    .studio-btn:hover:not(:disabled) {
-        background-color: #f1f5f9;
+    .studio-btn:hover:not(:disabled),
+    .abc-editor__toolbar button:hover:not(:disabled),
+    .studio-menu-bar button:hover:not(:disabled) {
+        background-color: var(--studio-surface);
     }
 
     .studio-btn:disabled {
@@ -54,71 +193,30 @@
     }
 
     .studio-btn[aria-pressed="true"],
-    .studio-btn--active {
-        background-color: #0f172a;
-        border-color: #0f172a;
-        color: #ffffff;
+    .studio-btn--active,
+    .is-active {
+        background-color: var(--studio-active-bg);
+        border-color: var(--studio-active-bg);
+        color: var(--studio-active-fg);
     }
 
-    .studio-controls-bar {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        gap: 1rem;
-        padding: 0.625rem 1rem;
-        background-color: #ffffff;
-        border: 1px solid #e2e8f0;
-        border-radius: 0.5rem;
-    }
-
-    .studio-field {
-        display: inline-flex;
-        align-items: center;
-        gap: 0.4rem;
-        font-size: 0.8125rem;
-        font-weight: 500;
-    }
-
-    .studio-input,
-    .studio-select {
-        padding: 0.3rem 0.5rem;
-        font-size: 0.8125rem;
-        border: 1px solid #cbd5e1;
-        border-radius: 0.375rem;
-        background-color: #ffffff;
-        color: #0f172a;
-    }
-
-    .studio-menu-bar {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        gap: 0.75rem;
-        padding: 0.5rem 1rem;
-        background-color: #ffffff;
-        border: 1px solid #e2e8f0;
-        border-radius: 0.5rem;
-        font-size: 0.8125rem;
-    }
-
-    .studio-toggle {
-        display: inline-flex;
-        align-items: center;
-        gap: 0.35rem;
-        cursor: pointer;
-        user-select: none;
-    }
-
+    .studio-workspace,
+    .studio-main-grid,
     .studio-triptych {
         display: grid;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-        gap: 1rem;
+        grid-template-columns: auto minmax(0, 1fr) auto;
+        gap: 0.75rem;
         align-items: start;
+        width: 100%;
+        min-width: 0;
+        box-sizing: border-box;
     }
 
     @media (max-width: 1100px) {
+        .studio-workspace,
+        .studio-main-grid,
         .studio-triptych {
-            grid-template-columns: 1fr;
+            grid-template-columns: minmax(0, 1fr);
         }
     }
 
@@ -126,129 +224,83 @@
         display: flex;
         flex-direction: column;
         gap: 0.75rem;
-        padding: 1rem;
-        background-color: #ffffff;
-        border: 1px solid #e2e8f0;
+        min-width: 0;
+        padding: 0.75rem;
+        background-color: var(--studio-surface);
+        border: 1px solid var(--studio-border);
         border-radius: 0.5rem;
+        box-sizing: border-box;
     }
 
     .studio-panel__title {
         font-size: 0.875rem;
         font-weight: 700;
-        color: #334155;
+        color: var(--studio-text-muted);
         text-transform: uppercase;
         letter-spacing: 0.04em;
     }
 
-    .studio-shell {
-        background-color: var(--studio-bg);
-        color: var(--studio-text);
+    .studio-panel.bass,
+    .studio-panel.treble {
+        width: max-content;
+        min-width: min-content;
+        max-width: none;
+        flex: 0 0 auto;
+        justify-self: start;
+        overflow: visible;
     }
 
-    .studio-topbar,
-    .studio-controls-bar,
-    .studio-menu-bar,
-    .studio-panel {
-        background-color: var(--studio-surface);
-        border-color: var(--studio-border);
+    .studio-panel.bass[style*="display: none"],
+    .studio-panel.treble[style*="display: none"] {
+        display: none !important;
     }
 
-    .studio-panel__title {
-        color: var(--studio-text-muted);
+    .studio-panel.bass .bank-scroll,
+    .studio-panel.treble .bank-scroll {
+        width: max-content;
+        max-width: 100%;
+        padding: calc(var(--ring-width, 2px) + 0.5rem);
+        overflow-x: auto;
+        box-sizing: border-box;
     }
 
-    .studio-btn,
-    .studio-input,
-    .studio-select {
-        background-color: var(--studio-surface);
-        border-color: var(--studio-border-strong);
-        color: var(--studio-text);
+    .bank-grid--bass {
+        display: grid;
+        grid-template-columns: repeat(8, var(--key-size, 4rem));
+        gap: 0.5rem;
+        align-items: start;
+        width: max-content;
     }
 
-    .studio-btn:hover:not(:disabled) {
-        background-color: var(--studio-surface-muted);
+    .studio-center,
+    .studio-main-column,
+    .studio-sheet-column,
+    .studio-editor-column {
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
+        width: 100%;
+        min-width: 0;
     }
 
-    .studio-btn[aria-pressed="true"],
-    .studio-btn--active {
-        background-color: var(--studio-active-bg);
-        border-color: var(--studio-active-bg);
-        color: var(--studio-active-fg);
+    .studio-panel.abc,
+    .studio-panel.abc-editor-panel,
+    .studio-panel.sheet,
+    .sheet-panel {
+        width: 100%;
+        min-width: 0;
+        overflow: hidden;
     }
 
-    .bpm-control {
-        display: inline-flex;
-        align-items: center;
-        gap: 0.375rem;
+    .abc-editor__textarea {
+        width: 100%;
+        min-width: 0;
+        box-sizing: border-box;
     }
 
-    .bpm-slider {
-        --bpm-accent: #f59e0b;
-        --bpm-accent-strong: #d97706;
-        --bpm-accent-soft: #fde68a;
-        --bpm-ring: rgba(245, 158, 11, 0.35);
-
-        display: inline-flex;
-        align-items: center;
-        gap: 0.625rem;
-        padding: 0 0.625rem;
-        height: 2.25rem;
-        border-radius: 0.375rem;
-    }
-
-    .bpm-slider__input {
-        width: 9rem;
-        margin: 0;
-        cursor: pointer;
-        accent-color: var(--bpm-accent-strong);
-    }
-
-    .bpm-slider__input:focus-visible {
-        outline: 2px solid var(--bpm-accent);
-        outline-offset: 2px;
-        border-radius: 9999px;
-    }
-
-    .bpm-slider__input::-webkit-slider-runnable-track {
-        height: 0.375rem;
-        border-radius: 9999px;
-        background: color-mix(in srgb, var(--bpm-accent) 30%, transparent);
-    }
-
-    .bpm-slider__input::-webkit-slider-thumb {
-        -webkit-appearance: none;
-        appearance: none;
-        width: 1rem;
-        height: 1rem;
-        margin-top: -0.3125rem;
-        border-radius: 9999px;
-        background: var(--bpm-accent-strong);
-        border: 2px solid var(--bpm-accent-soft);
-        box-shadow: 0 0 0 2px var(--bpm-ring);
-    }
-
-    .bpm-slider__input::-moz-range-track {
-        height: 0.375rem;
-        border-radius: 9999px;
-        background: color-mix(in srgb, var(--bpm-accent) 30%, transparent);
-    }
-
-    .bpm-slider__input::-moz-range-thumb {
-        width: 1rem;
-        height: 1rem;
-        border-radius: 9999px;
-        background: var(--bpm-accent-strong);
-        border: 2px solid var(--bpm-accent-soft);
-        box-shadow: 0 0 0 2px var(--bpm-ring);
-    }
-
-    .bpm-slider__readout {
-        min-width: 4.5rem;
-        font-variant-numeric: tabular-nums;
-        font-size: 0.875rem;
-        font-weight: 600;
-        color: var(--bpm-accent-strong);
-        text-align: right;
-        white-space: nowrap;
+    .sheet-canvas {
+        width: 100%;
+        min-width: 0;
+        overflow-x: auto;
     }
 }

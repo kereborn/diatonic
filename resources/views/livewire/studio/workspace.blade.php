@@ -107,8 +107,8 @@
     </header>
     @include('livewire.studio.menu-bar')
 
-    <div class="studio-triptych no-print">
-        <section class="studio-panel" x-show="visibility.bass" x-cloak>
+    <div class="studio-triptych min-content no-print">
+        <section class="studio-panel bass" x-show="visibility.bass" x-cloak>
             <div class="studio-panel__title">Bass Bank</div>
             <div class="bank-scroll squeezebox-bellows">
                 <div
@@ -134,12 +134,12 @@
             </div>
         </section>
 
-        <div>
+        <div class="studio-mid-section">
             @include('livewire.studio.abc-editor')
             @include('livewire.studio.sheet-tablature')
         </div>
 
-        <section class="studio-panel" x-show="visibility.treble" x-cloak>
+        <section class="studio-panel treble" x-show="visibility.treble" x-cloak>
             <div class="studio-panel__title">Treble Bank ({{ $topology }})</div>
             <div class="bank-scroll squeezebox-bellows">
                 <div class="bank-grid--treble {{ !empty($topologyMeta['hex']) ? 'bank-grid--hex' : '' }}">
@@ -173,8 +173,5 @@
                 </div>
             </div>
         </section>
-
-
-
     </div>
 </div>
