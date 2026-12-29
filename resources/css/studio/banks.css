@@ -32,7 +32,7 @@
     }
 
     .bank-rank {
-        --key-size: 4.5rem;
+        --key-size: var(--button-size, 3rem);
         --rank-stagger-units: 0;
         --key-gap: 0.65rem;
         display: flex;
@@ -56,17 +56,34 @@
     }
 }
 
-/* Unlayered override to beat Tailwind v4 / utility rules on the bass bank */
+/* Unlayered overrides: equal key geometry across both banks, zero bass overlap */
+.squeezebox-bellows {
+    --bank-key-size: var(--button-size, 3rem);
+    --bank-key-gap: 0.5rem;
+}
+
+.squeezebox-bellows .bank-grid--treble {
+    --key-size: var(--bank-key-size);
+    --key-gap: var(--bank-key-gap);
+    gap: var(--bank-key-gap);
+}
+
+.squeezebox-bellows .bank-grid--treble .bank-rank {
+    --key-size: var(--bank-key-size);
+    --key-gap: var(--bank-key-gap);
+    gap: var(--bank-key-gap);
+}
+
 .squeezebox-bellows .bank-grid--bass {
-    --key-size: 4rem;
-    --key-gap: 0.5rem;
-    --bass-hex-stagger: calc((var(--key-size) + var(--key-gap)) * 0.5);
+    --key-size: var(--bank-key-size);
+    --key-gap: var(--bank-key-gap);
+    --bass-hex-stagger: calc((var(--bank-key-size) + var(--bank-key-gap)) * 0.5);
 
     display: flex;
     flex-direction: row-reverse;
     flex-wrap: nowrap;
     align-items: flex-start;
-    gap: var(--key-gap);
+    gap: var(--bank-key-gap);
     width: max-content;
     min-width: max-content;
 }
@@ -75,9 +92,11 @@
     display: flex;
     flex-direction: column;
     flex-wrap: nowrap;
-    flex: 0 0 auto;
-    gap: var(--key-gap);
-    width: var(--key-size);
+    flex: 0 0 var(--bank-key-size);
+    gap: var(--bank-key-gap);
+    width: var(--bank-key-size);
+    min-width: var(--bank-key-size);
+    max-width: var(--bank-key-size);
 }
 
 .squeezebox-bellows .bank-grid--bass.is-mirrored-y {
@@ -94,4 +113,31 @@
 
 .squeezebox-bellows .bank-grid--bass[data-bass-shape="hex"] > .bass-col:nth-child(even) {
     transform: translateY(var(--bass-hex-stagger));
+}
+
+.squeezebox-bellows .split-key,
+.squeezebox-bellows .split-key--bass {
+    flex: 0 0 var(--bank-key-size);
+    width: var(--bank-key-size);
+    height: var(--bank-key-size);
+    min-width: var(--bank-key-size);
+    min-height: var(--bank-key-size);
+    max-width: var(--bank-key-size);
+    max-height: var(--bank-key-size);
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    overflow: hidden;
+}
+
+.squeezebox-bellows .split-key__half {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 0.2rem;
+    font-size: clamp(0.625rem, calc(var(--bank-key-size) * 0.22), 0.875rem);
+    font-weight: 600;
+    line-height: 1;
+    letter-spacing: -0.02em;
+    white-space: nowrap;
 }
