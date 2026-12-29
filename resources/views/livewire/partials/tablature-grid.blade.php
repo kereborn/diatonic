@@ -1,18 +1,16 @@
-<div class="tab-grid" wire:key="tab-{{ md5($abc . '|' . $tuning . '|' . $bellowsDirection) }}">
-    @foreach ($tablature as $idx => $row)
+<div
+    class="bank-grid--bass"
+    data-bass-layout="{{ $topologyMeta['bass_layout'] ?? '3x6' }}"
+    style="--bass-cols: {{ $topologyMeta['bass_cols'] ?? 3 }}; --bass-rows: {{ $topologyMeta['bass_rows'] ?? 6 }};"
+>
+    @php
+        $cols = max(1, (int) ($topologyMeta['bass_cols'] ?? 3));
+    @endphp
+
+    @foreach ($bassKeys as $i => $key)
         @php
-            $pitch = $row['pitch'] ?? null;
-            $code = $row['code'] ?? null;
+            $rowParity = intdiv($i, $cols) % 2 === 1 ? 'odd' : 'even';
         @endphp
-        @if (is_string($pitch) && $pitch !== '')
-            <div
-                class="tab-cell"
-                wire:key="tab-cell-{{ $idx }}"
-                data-key="{{ $row['key'] ?? '' }}"
-            >
-                <span class="tab-pitch">{{ $pitch }}</span>
-                <span class="tab-code">{{ filled($code) ? $code : 'UNMAPPED' }}</span>
-            </div>
-        @endif
+        <x-split-key :key-data="$key" data-row-parity="{{ $rowParity }}" />
     @endforeach
 </div>

@@ -190,20 +190,7 @@ ABC;
         return count($slots);
     }
 
-    protected function buildBanks(): void
-    {
-        $tuningConfig = config("diatonic.tunings.{$this->tuning}", config('diatonic.tunings.GC', []));
-        $allowedRows = $this->topologyMeta['rows'] ?? ['row1', 'row2'];
-        $counts = $this->topologyMeta['counts'] ?? [];
 
-        $trebleMap = $tuningConfig['treble'] ?? [];
-        $bassMap = $tuningConfig['bass'] ?? [];
-
-        $this->trebleRows = $this->hydrateBankRows($trebleMap, 'treble', $allowedRows, $counts, 'note');
-
-        $bassRows = $this->hydrateBankRows($bassMap, 'bass', $allowedRows, [], 'note');
-        $this->bassKeys = collect($bassRows)->flatten(1)->values()->all();
-    }
 
     /**
      * @param  array<string, mixed>  $map
@@ -292,4 +279,35 @@ ABC;
     {
         return view('livewire.studio.workspace');
     }
+
+    public bool $mirrorBassY = true;
+
+    protected function buildBanks(): void
+    {
+        $tuningConfig = config("diatonic.tunings.{$this->tuning}", config('diatonic.tunings.GC', []));
+        $allowedRows = $this->topologyMeta['rows'] ?? [];
+        $counts = $this->topologyMeta['counts'] ?? [];
+
+        $trebleMap = is_array($tuningConfig['treble'] ?? null) ? $tuningConfig['treble'] : [];
+        $bassMap = is_array($tuningConfig['bass'] ?? null) ? $tuningConfig['bass'] : [];
+
+        $this->trebleRows = $this->hydrateBankRows($trebleMap, 'treble', $allowedRows, $counts, 'note');
+
+        $bassRows = $this->hydrateBankRows($bassMap, 'bass', $allowedRows, [], 'note');
+        $flatBass = collect($bassRows)->flatten(1)->values()->all();
+
+        $rowsPerCol = max(1, (int) ($this->topologyMeta['bass_rows'] ?? 6));
+        $columns = array_chunk($flatBass, $rowsPerCol);
+
+        if ($this->mirrorBassY ?? true) {
+            $columns = array_map(
+                static fn (array $col): array => array_reverse($col),
+                $columns,
+            );
+        }
+
+        $this->bassKeys = collect($columns)->flatten(1)->values()->all();
+    }
+
+
 }
