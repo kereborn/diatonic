@@ -5,6 +5,7 @@ import { resolveEventBeats } from './timeline.js';
 import { createScheduler, resolveEventPayload } from './scheduler.js';
 import { createSheetController } from './sheetController.js';
 import { applyTheme, bindLivewireSync, clampBpm, emitStudioEvent } from './events.js';
+import { applyWTablature } from './w-tablature.js';
 
 export function studioEngine(initial = {}) {
     const player = attachGlobalPlayer();
@@ -14,6 +15,14 @@ export function studioEngine(initial = {}) {
     let unbindLivewire = null;
     let scheduler = null;
     let sheet = null;
+    let loopTimer = null;
+
+    function clearLoopTimer() {
+        if (loopTimer !== null) {
+            window.clearTimeout(loopTimer);
+            loopTimer = null;
+        }
+    }
 
     return {
         ...bankState,
@@ -26,10 +35,16 @@ export function studioEngine(initial = {}) {
         _bpmDirty: false,
         bellowsDirection: initial.bellowsDirection ?? 'push',
         keyOrientation: 'horizontal',
+        buttonRowMap: initial.buttonRowMap ?? {},
+        pullButtonRowMap: initial.pullButtonRowMap ?? {},
 
         isPlaying: false,
         isPaused: false,
         activeIndex: -1,
+
+        loopEnabled: false,
+        loopStart: null,
+        loopEnd: null,
 
         visibility: {
             treble: true,
@@ -38,6 +53,9 @@ export function studioEngine(initial = {}) {
             sheet: true,
             labels: true,
             highlights: true,
+            tabNoteNames: true,
+            tabButtonRows: true,
+            tabPullButtons: false,
         },
 
         init() {
@@ -45,10 +63,21 @@ export function studioEngine(initial = {}) {
             this.setTheme(this.theme);
             this.rebuildKeyIndex();
 
-            sheet = createSheetController(() => this.$refs?.sheetCanvas);
+            sheet = createSheetController(() => this.$refs?.sheetCanvas, {
+                getEvents: () => this.events,
+                onNoteClick: (index, _abcElem, mouseEvent) => {
+                    if (mouseEvent?.shiftKey) {
+                        this.setLoopPoint(index);
+                        return;
+                    }
+                    this.jumpToEvent(index);
+                },
+            });
+
             scheduler = createScheduler({
                 getBpm: () => this.bpm,
                 onEvent: ({ index, ev, gateMs }) => {
+                    clearLoopTimer();
                     this.activeIndex = index;
                     const { highlights, voiceSpecs } = resolveEventPayload(
                         ev,
@@ -58,13 +87,29 @@ export function studioEngine(initial = {}) {
                     sheet.highlight(index);
                     this.setPlaybackHighlights(highlights);
                     this.setPlaybackVoices(voiceSpecs, gateMs);
+
+                    if (
+                        this.loopEnabled
+                        && this.loopStart !== null
+                        && this.loopEnd !== null
+                        && index >= this.loopEnd
+                    ) {
+                        loopTimer = window.setTimeout(() => {
+                            loopTimer = null;
+                            if (this.isPlaying && this.loopEnabled) {
+                                scheduler?.start(this.events, this.loopStart);
+                                sheet?.highlight(this.loopStart);
+                            }
+                        }, Math.max(0, gateMs));
+                    }
                 },
                 onStop: () => this.stop(),
             });
 
             this.$nextTick(() => {
                 this.rebuildKeyIndex();
-                sheet.render(this.abc, { force: true });
+                sheet.render(this.getRenderableAbc(), { force: true });
+                sheet.highlightLoop(this.loopStart, this.loopEnd);
                 this.emitVisibility();
             });
 
@@ -73,11 +118,12 @@ export function studioEngine(initial = {}) {
                     this.rebuildKeyIndex();
                     sheet.reindex();
                 });
-                sheet.scheduleRender(this.abc, { force: true });
+                sheet.scheduleRender(this.getRenderableAbc(), { force: true });
             });
         },
 
         destroy() {
+            clearLoopTimer();
             this.stop();
             this.destroyBank();
             sheet?.destroy();
@@ -100,11 +146,72 @@ export function studioEngine(initial = {}) {
             return resolveKeysForNote(note, keyIndex, document);
         },
 
+        getRenderableAbc() {
+            const source = typeof this.abc === 'string' ? this.abc : '';
+            if (!source.trim()) {
+                return '';
+            }
+            const maps = this.buildLiveButtonRowMaps();
+            return applyWTablature(source, maps.push, {
+                showNotes: Boolean(this.visibility.tabNoteNames),
+                showButtonRows: Boolean(this.visibility.tabButtonRows),
+                showPullButtons: Boolean(this.visibility.tabPullButtons),
+                pullButtonRowMap: maps.pull,
+            });
+        },
+
+        buildLiveButtonRowMaps() {
+            const push = { ...(this.buttonRowMap || {}) };
+            const pull = { ...(this.pullButtonRowMap || {}) };
+            const buttons = document.querySelectorAll('.split-key[data-group="treble"][data-key]');
+
+            for (const btn of buttons) {
+                const rowMatch = String(btn.dataset.rank || '').match(/\d+/);
+                const rowNum = rowMatch ? Number(rowMatch[0]) : 0;
+                const index = Number(btn.dataset.index);
+                if (rowNum <= 0 || !Number.isFinite(index)) continue;
+
+                const code = `${index + 1}R${rowNum}`;
+                const topPitch = String(btn.dataset.top || '').trim().toUpperCase();
+                const bottomPitch = String(btn.dataset.bottom || '').trim().toUpperCase();
+
+                if (topPitch && !push[topPitch]) push[topPitch] = code;
+                if (bottomPitch && !pull[bottomPitch]) pull[bottomPitch] = code;
+            }
+
+            return { push, pull };
+        },
+
+        renderSheet({ force = true } = {}) {
+            sheet?.render(this.getRenderableAbc(), { force });
+        },
+
         sync(payload = {}) {
+            let shouldRenderSheet = false;
+
             if (typeof payload.abc === 'string') {
                 this.abc = payload.abc;
-                sheet?.scheduleRender(this.abc);
+                shouldRenderSheet = true;
                 emitStudioEvent('studio-abc-change', { abc: this.abc });
+            }
+
+            if (payload.bellowsDirection !== undefined) {
+                this.bellowsDirection = payload.bellowsDirection;
+                shouldRenderSheet = true;
+            }
+
+            if (payload.buttonRowMap && typeof payload.buttonRowMap === 'object') {
+                this.buttonRowMap = payload.buttonRowMap;
+                shouldRenderSheet = true;
+            }
+
+            if (payload.pullButtonRowMap && typeof payload.pullButtonRowMap === 'object') {
+                this.pullButtonRowMap = payload.pullButtonRowMap;
+                shouldRenderSheet = true;
+            }
+
+            if (shouldRenderSheet) {
+                sheet?.scheduleRender(this.getRenderableAbc(), { force: true });
             }
 
             if (Array.isArray(payload.events)) {
@@ -124,7 +231,10 @@ export function studioEngine(initial = {}) {
                 }
             }
 
-            this.$nextTick(() => this.rebuildKeyIndex());
+            this.$nextTick(() => {
+                this.rebuildKeyIndex();
+                sheet?.reindex();
+            });
             emitStudioEvent('studio-engine-sync', {
                 abc: this.abc,
                 events: this.events,
@@ -145,13 +255,73 @@ export function studioEngine(initial = {}) {
             return resolveEventBeats(ev);
         },
 
+        setLoopPoint(index) {
+            const idx = Number(index);
+            if (!Number.isInteger(idx) || idx < 0 || idx >= this.events.length) {
+                return;
+            }
+
+            if (this.loopStart === null || (this.loopStart !== null && this.loopEnd !== null)) {
+                this.loopStart = idx;
+                this.loopEnd = null;
+                this.loopEnabled = false;
+            } else {
+                this.loopEnd = idx;
+                if (this.loopEnd < this.loopStart) {
+                    [this.loopStart, this.loopEnd] = [this.loopEnd, this.loopStart];
+                }
+                this.loopEnabled = true;
+            }
+
+            sheet?.highlightLoop(this.loopStart, this.loopEnd);
+            emitStudioEvent('studio-loop-change', {
+                enabled: this.loopEnabled,
+                start: this.loopStart,
+                end: this.loopEnd,
+            });
+        },
+
+        toggleLoop() {
+            if (this.loopStart === null || this.loopEnd === null) {
+                return;
+            }
+            this.loopEnabled = !this.loopEnabled;
+            emitStudioEvent('studio-loop-change', {
+                enabled: this.loopEnabled,
+                start: this.loopStart,
+                end: this.loopEnd,
+            });
+        },
+
+        clearLoop() {
+            clearLoopTimer();
+            this.loopEnabled = false;
+            this.loopStart = null;
+            this.loopEnd = null;
+            sheet?.highlightLoop(null, null);
+            emitStudioEvent('studio-loop-change', {
+                enabled: false,
+                start: null,
+                end: null,
+            });
+        },
+
         play() {
             if (this.events.length === 0 || (this.isPlaying && !this.isPaused)) {
                 return;
             }
-            const startIdx = this.activeIndex >= 0 && this.activeIndex < this.events.length
+            clearLoopTimer();
+            let startIdx = this.activeIndex >= 0 && this.activeIndex < this.events.length
                 ? this.activeIndex
                 : 0;
+            if (
+                this.loopEnabled
+                && this.loopStart !== null
+                && this.loopEnd !== null
+                && (startIdx < this.loopStart || startIdx > this.loopEnd)
+            ) {
+                startIdx = this.loopStart;
+            }
             this.rebuildKeyIndex();
             this.isPlaying = true;
             this.isPaused = false;
@@ -162,6 +332,7 @@ export function studioEngine(initial = {}) {
             if (!this.isPlaying) {
                 return;
             }
+            clearLoopTimer();
             scheduler?.stop();
             this.isPaused = true;
             this.isPlaying = false;
@@ -171,6 +342,7 @@ export function studioEngine(initial = {}) {
         },
 
         stop() {
+            clearLoopTimer();
             scheduler?.stop();
             this.isPlaying = false;
             this.isPaused = false;
@@ -186,10 +358,13 @@ export function studioEngine(initial = {}) {
             if (!Number.isInteger(idx) || idx < 0 || idx >= this.events.length) {
                 return;
             }
+            clearLoopTimer();
+            this.activeIndex = idx;
             this.rebuildKeyIndex();
             this.isPlaying = true;
             this.isPaused = false;
             scheduler?.start(this.events, idx);
+            sheet?.highlight(idx);
         },
 
         setPlaybackHighlights(nextMap = {}) {
@@ -203,8 +378,13 @@ export function studioEngine(initial = {}) {
             }
             this.visibility[key] = !this.visibility[key];
             this.emitVisibility();
-            if (key === 'sheet' && this.visibility.sheet) {
-                sheet?.scheduleRender(this.abc, { force: true });
+            if (
+                (key === 'sheet' && this.visibility.sheet)
+                || key === 'tabNoteNames'
+                || key === 'tabButtonRows'
+                || key === 'tabPullButtons'
+            ) {
+                sheet?.scheduleRender(this.getRenderableAbc(), { force: true });
             }
         },
 
@@ -226,3 +406,5 @@ export function studioEngine(initial = {}) {
         },
     };
 }
+
+export const createStudioEngine = studioEngine;

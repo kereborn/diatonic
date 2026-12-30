@@ -48,7 +48,7 @@
     .bank-rank[data-rank="row4"] { --rank-stagger-units: 1.5; }
 
     .bank-grid--treble.is-mirrored-y {
-        flex-direction: row;
+        flex-direction: row-reverse;
     }
 
     .bank-grid--treble.is-mirrored-y .bank-rank {

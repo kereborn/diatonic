@@ -36,6 +36,8 @@ class Workspace extends Component
     public array $trebleRows = [];
     public array $bassKeys = [];
     public array $tablatureEvents = [];
+    /** @var array<string, string> */
+    public array $tabButtonRowMap = [];
 
     public function mount(): void
     {
@@ -173,6 +175,25 @@ class Workspace extends Component
 
     public function render(): View
     {
-        return view('livewire.studio.workspace');
+        $tuningKeys = array_keys(config('diatonic.tunings', []));
+        $tunings = array_combine($tuningKeys, $tuningKeys) ?: [];
+
+        return view('livewire.studio.workspace', [
+            'tunings' => $tunings,
+        ]);
     }
+
+    /** @var array<string, string> */
+    public array $tabPullButtonRowMap = [];
+
+    protected function rebuildTabButtonRowMap(?BankHydrator $hydrator = null): void
+    {
+        $hydrator ??= app(BankHydrator::class);
+        $rows = $this->trebleRows ?? [];
+
+        $this->tabButtonRowMap = $hydrator->buildTabButtonRowMap($rows, 'push');
+        $this->tabPullButtonRowMap = $hydrator->buildTabButtonRowMap($rows, 'pull');
+    }
+
+
 }
