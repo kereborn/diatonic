@@ -301,7 +301,7 @@
         width:min-content;
     }
 
-    @media (max-width: 1100px) {
+    @media (max-width: 480px) {
         .studio-triptych {
             grid-template-columns: 1fr;
         }
@@ -454,20 +454,6 @@
         padding: 0.5rem 0.75rem;
         border-top: 1px solid var(--studio-border, #2a2f3a);
         background: var(--studio-surface, #0f141c);
-    }
-
-    .studio-seek-strip__canvas .abcjs-note {
-        cursor: pointer;
-    }
-
-    .studio-seek-strip__canvas .abcjs-note:hover path,
-    .studio-seek-strip__canvas .abcjs-note:hover ellipse {
-        fill: #f59e0b;
-    }
-
-    .studio-seek-strip__canvas .is-active-note path,
-    .studio-seek-strip__canvas .is-active-note ellipse {
-        fill: #ef4444;
     }
 
     .studio-sheet-canvas svg .abcjs-note,

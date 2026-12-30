@@ -1,4 +1,3 @@
-import abcjs from 'abcjs';
 import { attachGlobalPlayer, downloadMidi } from './audio.js';
 import { createSplitKeyBankState } from '../components/split-key-bank.js';
 import { buildKeyIndex, resolveKeysForNote } from './keyIndex.js';
@@ -7,7 +6,6 @@ import { createScheduler, resolveEventPayload } from './scheduler.js';
 import { createSheetController } from './sheetController.js';
 import { applyTheme, bindLivewireSync, clampBpm, emitStudioEvent } from './events.js';
 import { applyWTablature } from './w-tablature.js';
-import { eventsToSeekAbc } from './seekStaffAbc.js';
 
 export function studioEngine(initial = {}) {
     const player = attachGlobalPlayer();
@@ -35,7 +33,6 @@ export function studioEngine(initial = {}) {
         isPlaying: false,
         isPaused: false,
         activeIndex: -1,
-        seekVisualObj: null,
 
         visibility: {
             treble: true,
@@ -47,7 +44,6 @@ export function studioEngine(initial = {}) {
             tabNoteNames: true,
             tabButtonRows: true,
             tabPullButtons: false,
-            seekStaff: true,
         },
 
         init() {
@@ -70,7 +66,6 @@ export function studioEngine(initial = {}) {
                         (note) => this.resolveKeysForNote(note),
                     );
                     sheet.highlight(index);
-                    this.syncSeekHighlight();
                     this.setPlaybackHighlights(highlights);
                     this.setPlaybackVoices(voiceSpecs, gateMs);
                 },
@@ -80,7 +75,6 @@ export function studioEngine(initial = {}) {
             this.$nextTick(() => {
                 this.rebuildKeyIndex();
                 sheet.render(this.getRenderableAbc(), { force: true });
-                this.renderSeekStaff();
                 this.emitVisibility();
             });
 
@@ -90,7 +84,6 @@ export function studioEngine(initial = {}) {
                     sheet.reindex();
                 });
                 sheet.scheduleRender(this.getRenderableAbc(), { force: true });
-                this.renderSeekStaff();
             });
         },
 
@@ -157,75 +150,12 @@ export function studioEngine(initial = {}) {
             sheet?.render(this.getRenderableAbc(), { force });
         },
 
-        renderSeekStaff() {
-            const target = this.$refs?.seekCanvas || document.getElementById('seek-staff-canvas');
-            if (!target) {
-                return;
-            }
-
-            if (!this.visibility.seekStaff || !Array.isArray(this.events) || this.events.length === 0) {
-                target.innerHTML = '';
-                this.seekVisualObj = null;
-                return;
-            }
-
-            const meterMatch = String(this.abc || '').match(/^M:\s*([^\r\n]+)/m);
-            const keyMatch = String(this.abc || '').match(/^K:\s*([A-G][#b]?)/m);
-            const meter = meterMatch ? meterMatch[1].trim() : '3/4';
-            const key = keyMatch ? keyMatch[1].trim() : 'C';
-
-            const seekAbc = eventsToSeekAbc(this.events, meter, key);
-            if (!seekAbc) {
-                target.innerHTML = '';
-                this.seekVisualObj = null;
-                return;
-            }
-
-            const tunes = abcjs.renderAbc(target, seekAbc, {
-                responsive: 'resize',
-                add_classes: true,
-                staffwidth: Math.max(600, this.events.length * 28),
-            });
-            this.seekVisualObj = Array.isArray(tunes) ? (tunes[0] ?? null) : null;
-
-            const noteElements = Array.from(target.querySelectorAll('svg .abcjs-note'));
-            noteElements.forEach((noteEl, i) => {
-                const eventIndex = Math.min(i, this.events.length - 1);
-                noteEl.dataset.eventIndex = String(eventIndex);
-                noteEl.addEventListener('click', () => this.jumpToEvent(eventIndex));
-            });
-
-            this.syncSeekHighlight();
-        },
-
-        syncSeekHighlight() {
-            const target = this.$refs?.seekCanvas || document.getElementById('seek-staff-canvas');
-            if (!target) {
-                return;
-            }
-
-            target.querySelectorAll('.is-active-note').forEach((el) => {
-                el.classList.remove('is-active-note');
-            });
-
-            if (this.activeIndex < 0) {
-                return;
-            }
-
-            const activeNote = target.querySelector(`svg .abcjs-note[data-event-index="${this.activeIndex}"]`);
-            if (activeNote) {
-                activeNote.classList.add('is-active-note');
-            }
-        },
-
         sync(payload = {}) {
             let shouldRenderSheet = false;
-            let shouldRenderSeek = false;
 
             if (typeof payload.abc === 'string') {
                 this.abc = payload.abc;
                 shouldRenderSheet = true;
-                shouldRenderSeek = true;
                 emitStudioEvent('studio-abc-change', { abc: this.abc });
             }
 
@@ -251,11 +181,6 @@ export function studioEngine(initial = {}) {
             if (Array.isArray(payload.events)) {
                 this.events = payload.events;
                 scheduler?.rebuildOffsets(this.events);
-                shouldRenderSeek = true;
-            }
-
-            if (shouldRenderSeek) {
-                this.$nextTick(() => this.renderSeekStaff());
             }
 
             if (payload.bpm !== undefined && payload.bpm !== null) {
@@ -305,7 +230,6 @@ export function studioEngine(initial = {}) {
             this.isPlaying = true;
             this.isPaused = false;
             scheduler?.start(this.events, startIdx);
-            this.syncSeekHighlight();
         },
 
         pause() {
@@ -318,7 +242,6 @@ export function studioEngine(initial = {}) {
             this.clearPlaybackVoices();
             player.stopAll();
             sheet?.clearHighlight();
-            this.syncSeekHighlight();
         },
 
         stop() {
@@ -329,7 +252,6 @@ export function studioEngine(initial = {}) {
             this.clearPlaybackVoices();
             player.stopAll();
             sheet?.clearHighlight();
-            this.syncSeekHighlight();
             this.setPlaybackHighlights({});
         },
 
@@ -344,7 +266,6 @@ export function studioEngine(initial = {}) {
             this.isPaused = false;
             scheduler?.start(this.events, idx);
             sheet?.highlight(idx);
-            this.syncSeekHighlight();
         },
 
         setPlaybackHighlights(nextMap = {}) {
@@ -365,9 +286,6 @@ export function studioEngine(initial = {}) {
                 || key === 'tabPullButtons'
             ) {
                 sheet?.scheduleRender(this.getRenderableAbc(), { force: true });
-            }
-            if (key === 'seekStaff') {
-                this.$nextTick(() => this.renderSeekStaff());
             }
         },
 
