@@ -132,7 +132,6 @@
         :data-treble="visibility.treble ? 'visible' : 'hidden'"
     >
         <section class="studio-panel bass" x-show="visibility.bass" x-cloak>
-            <div class="studio-panel__title">Bass Bank</div>
             <div class="bank-scroll squeezebox-bellows">
                 <div
                     @class([
@@ -178,7 +177,6 @@
         </div>
 
         <section class="studio-panel treble" x-show="visibility.treble" x-cloak>
-            <div class="studio-panel__title">Treble Bank ({{ $topology }})</div>
             <div class="bank-scroll squeezebox-bellows">
                 <div class="bank-grid--treble is-mirrored-y">
                     @foreach ($trebleRows as $rank => $keys)

@@ -7,22 +7,6 @@
         box-sizing: border-box;
     }
 
-    .squeezebox-bellows {
-        position: relative;
-        padding: 0.75rem;
-        border-radius: 0.625rem;
-        border: 1px solid var(--studio-border, #334155);
-        background:
-            repeating-linear-gradient(
-                to bottom,
-                rgba(148, 163, 184, 0.14) 0px,
-                rgba(148, 163, 184, 0.14) 5px,
-                rgba(15, 23, 42, 0.45) 5px,
-                rgba(15, 23, 42, 0.45) 12px
-            );
-        box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.04);
-    }
-
     .bank-grid--treble {
         display: flex;
         flex-direction: row-reverse;

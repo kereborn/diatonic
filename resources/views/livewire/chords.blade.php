@@ -1,0 +1,24 @@
+<div
+    class="studio-shell studio-shell--chords"
+    x-data="studioEngine({
+        abc: @js($abc ?? ''),
+        events: @js($events ?? []),
+        bpm: @js($bpm ?? 120),
+        bellowsDirection: @js($bellowsDirection ?? 'pull'),
+        buttonRowMap: @js($buttonRowMap ?? []),
+        pullButtonRowMap: @js($pullButtonRowMap ?? []),
+        mode: 'chords',
+    })"
+>
+    <div class="studio-toolbar-group studio-chord-bar no-print">
+        <span class="studio-chord-readout" x-text="'Chord: ' + activeChord"></span>
+        @foreach (['C', 'D', 'E', 'F', 'G', 'A', 'B'] as $root)
+            <button type="button" class="studio-btn" @click="selectChordRoot('{{ $root }}', '')">{{ $root }}</button>
+            <button type="button" class="studio-btn" @click="selectChordRoot('{{ $root }}', '#')">{{ $root }}#</button>
+            <button type="button" class="studio-btn" @click="selectChordRoot('{{ $root }}', 'b')">{{ $root }}b</button>
+        @endforeach
+    </div>
+
+    @include('livewire.studio.workspace')
+
+</div>

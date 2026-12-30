@@ -24,14 +24,22 @@ const ENHARMONIC_MAP = {
     'A#': 'BB', BB: 'A#',
 };
 
+export const ROW_STYLE_SETS = {
+    superscript: ['', '²', '³', '⁴'],
+    chevrons: ['', '﹀', '︾', '︶'],
+    primes: ['', '′', '″', '‴'],
+    bars: ['', '=', '≡', '≣'],
+    dots: ['', '◒', '◓', '◉'],
+};
+
 function resolveButtonRow(buttonRowMap, pitch) {
-    if (!buttonRowMap || !pitch) return '*';
+    if (!buttonRowMap || !pitch) return null;
 
     const upper = String(pitch).trim().toUpperCase();
     if (buttonRowMap[upper]) return buttonRowMap[upper];
 
     const match = upper.match(/^([A-G][#B]?)(-?\d+)$/);
-    if (!match) return '*';
+    if (!match) return null;
 
     const [, note, oct] = match;
     const altNote = ENHARMONIC_MAP[note];
@@ -39,7 +47,86 @@ function resolveButtonRow(buttonRowMap, pitch) {
         return buttonRowMap[`${altNote}${oct}`];
     }
 
-    return buttonRowMap[note] ?? '*';
+    return buttonRowMap[note] ?? null;
+}
+
+function formatButtonCodeAsRowTicks(code, rowStyle = 'primes') {
+    if (!code) return '*';
+    const match = String(code).trim().match(/^(\d+)R(\d+)$/i);
+    if (!match) return code;
+
+    const buttonNr = match[1];
+    const rowNum = Math.max(1, Number(match[2]));
+    const set = ROW_STYLE_SETS[rowStyle] ?? ROW_STYLE_SETS.primes;
+    const suffix = set[rowNum - 1] ?? `^${rowNum}`;
+    return `${buttonNr}${suffix}`;
+}
+
+function normalizeChordKey(raw) {
+    return String(raw ?? '').trim().toUpperCase();
+}
+
+function lookupMapEntry(map, chordSymbol) {
+    if (!map || !chordSymbol) return null;
+    const key = normalizeChordKey(chordSymbol);
+    if (key && Object.prototype.hasOwnProperty.call(map, key)) {
+        return map[key];
+    }
+    const rootMatch = key.match(/^([A-G][#B]?)/);
+    if (rootMatch && Object.prototype.hasOwnProperty.call(map, rootMatch[1])) {
+        return map[rootMatch[1]];
+    }
+    return null;
+}
+
+function resolveChordDirection(chordSymbol, chordDirectionMap = {}, fallback = null) {
+    const entry = lookupMapEntry(chordDirectionMap, chordSymbol);
+    if (entry === 'pull' || entry === 'push') return entry;
+    return fallback;
+}
+
+function resolveBassAvailability(chordSymbol, bassAvailabilityMap = {}) {
+    return lookupMapEntry(bassAvailabilityMap, chordSymbol) ?? {
+        push: false,
+        pull: false,
+        pushChord: false,
+        pullChord: false,
+    };
+}
+
+function resolvePreferredDirection({
+                                       bassAvail,
+                                       harmonicDirection,
+                                       fallbackDirection = 'pull',
+                                   }) {
+    const baseHarmonic = harmonicDirection === 'push' || harmonicDirection === 'pull'
+        ? harmonicDirection
+        : (fallbackDirection === 'push' ? 'push' : 'pull');
+
+    if (bassAvail.push && bassAvail.pull) {
+        if (bassAvail.pushChord && bassAvail.pullChord) return 'pull';
+        if (bassAvail.pushChord) return 'push';
+        if (bassAvail.pullChord) return 'pull';
+        return baseHarmonic;
+    }
+
+    if (bassAvail.push) return 'push';
+    if (bassAvail.pull) return 'pull';
+
+    return baseHarmonic;
+}
+
+function resolveMergedDirection({
+                                    pushCode,
+                                    pullCode,
+                                    preferredDirection,
+                                }) {
+    const hasPush = Boolean(pushCode);
+    const hasPull = Boolean(pullCode);
+
+    if (!hasPush && !hasPull) return null;
+    if (preferredDirection === 'push') return hasPush ? 'push' : 'pull';
+    return hasPull ? 'pull' : 'push';
 }
 
 function parseKeyMap(abc) {
@@ -50,17 +137,27 @@ function parseKeyMap(abc) {
 function tokenizeStaff(line, keyAcc) {
     const barAcc = { ...keyAcc };
     const tokens = [];
+    const pendingChords = [];
 
     const cleaned = line
-        .replace(/"[^"]*"/g, ' ')
+        .replace(/"([^"]*)"/g, (_m, chord) => {
+            pendingChords.push(chord);
+            return ' \u0000 ';
+        })
         .replace(/\[[A-Za-z]:[^\]]*\]/g, ' ')
-        .replace(/\(\d+(?::\d+)*\s*/g, ' ');
+        .replace(/\(\d+(?::\d+)*\s*/g, ' ')
+        .replace(/[()]/g, ' ');
 
-    const re = /(\|:{0,2}|:{1,2}\|?|\]\||([=^_]{1,2})?([A-Ga-g])([,']*)(?:\d*(?:\/\d*)?)?-?|z\d*(?:\/\d*)?)/g;
+    const re = /(\u0000|\|:{0,2}|:{1,2}\|?|\]\||([=^_]{1,2})?([A-Ga-g])([,']*)(?:\d*(?:\/\d*)?)?-?|z\d*(?:\/\d*)?)/g;
     let m;
 
     while ((m = re.exec(cleaned)) !== null) {
         const chunk = m[0];
+
+        if (chunk === '\u0000') {
+            tokens.push({ kind: 'chord', chord: pendingChords.shift() ?? null });
+            continue;
+        }
 
         if (chunk.startsWith('|') || chunk.startsWith(':') || chunk.startsWith(']')) {
             Object.assign(barAcc, keyAcc);
@@ -115,21 +212,39 @@ export function applyWTablature(
         showNotes = true,
         showButtonRows = true,
         showPullButtons = false,
+        mergedPushPull = false,
         pullButtonRowMap = {},
+        chordDirectionMap = {},
+        bassAvailabilityMap = {},
+        defaultDirection = 'pull',
+        preserveLyrics = true,
+        rowStyle = 'primes',
     } = {},
 ) {
     const keyAcc = parseKeyMap(abc);
     const lines = abc.split(/\r?\n/);
     const out = [];
     let inHeader = true;
+    let pendingLyrics = [];
+    let activeChord = null;
+    let lastChordDir = defaultDirection === 'push' ? 'push' : 'pull';
+
+    const flushLyrics = () => {
+        if (preserveLyrics && pendingLyrics.length > 0) {
+            out.push(...pendingLyrics);
+        }
+        pendingLyrics = [];
+    };
 
     for (const line of lines) {
         const trimmed = line.trim();
 
         if (/^w:/i.test(trimmed)) {
+            pendingLyrics.push(line);
             continue;
         }
 
+        flushLyrics();
         out.push(line);
 
         if (/^K:/i.test(trimmed)) {
@@ -142,22 +257,86 @@ export function applyWTablature(
         }
 
         const tokens = tokenizeStaff(line, keyAcc);
-        if (tokens.length === 0) {
+        const noteTokens = tokens.filter((t) => t.kind !== 'chord');
+        if (noteTokens.length === 0) {
             continue;
         }
 
         if (showNotes) {
-            out.push(`w: ${tokens.map((t) => (t.kind === 'rest' ? '*' : t.label)).join(' ')}`);
+            out.push(`w: ${noteTokens.map((t) => (t.kind === 'rest' ? '*' : t.label)).join(' ')}`);
         }
 
-        if (showButtonRows) {
-            out.push(`w: ${tokens.map((t) => (t.kind === 'rest' ? '*' : resolveButtonRow(buttonRowMap, t.pitch))).join(' ')}`);
-        }
+        if (mergedPushPull) {
+            const mergedCodes = [];
+            const pushMarks = [];
 
-        if (showPullButtons) {
-            out.push(`w: ${tokens.map((t) => (t.kind === 'rest' ? '*' : resolveButtonRow(pullButtonRowMap, t.pitch))).join(' ')}`);
+            for (const t of tokens) {
+                if (t.kind === 'chord') {
+                    if (t.chord) {
+                        activeChord = t.chord;
+                        const resolved = resolveChordDirection(activeChord, chordDirectionMap, null);
+                        if (resolved === 'push' || resolved === 'pull') {
+                            lastChordDir = resolved;
+                        }
+                    }
+                    continue;
+                }
+
+                if (t.kind === 'rest') {
+                    mergedCodes.push('*');
+                    pushMarks.push('~');
+                    continue;
+                }
+
+                const pushCode = resolveButtonRow(buttonRowMap, t.pitch);
+                const pullCode = resolveButtonRow(pullButtonRowMap, t.pitch);
+                const bassAvail = resolveBassAvailability(activeChord, bassAvailabilityMap);
+                const preferredDir = resolvePreferredDirection({
+                    bassAvail,
+                    harmonicDirection: lastChordDir,
+                    fallbackDirection: defaultDirection,
+                });
+
+                const chosenDir = resolveMergedDirection({
+                    pushCode,
+                    pullCode,
+                    preferredDirection: preferredDir,
+                });
+
+                if (chosenDir === 'push' && pushCode) {
+                    mergedCodes.push(formatButtonCodeAsRowTicks(pushCode, rowStyle));
+                    pushMarks.push('——');
+                } else if (chosenDir === 'pull' && pullCode) {
+                    mergedCodes.push(formatButtonCodeAsRowTicks(pullCode, rowStyle));
+                    pushMarks.push('~');
+                } else {
+                    mergedCodes.push('*');
+                    pushMarks.push('~');
+                }
+            }
+
+            out.push(`w: ${mergedCodes.join(' ')}`);
+            out.push(`w: ${pushMarks.join(' ')}`);
+        } else {
+            if (showButtonRows) {
+                out.push(
+                    `w: ${noteTokens
+                        .map((t) => (t.kind === 'rest' ? '*' : formatButtonCodeAsRowTicks(resolveButtonRow(buttonRowMap, t.pitch), rowStyle)))
+                        .join(' ')}`,
+                );
+            }
+
+            if (showPullButtons) {
+                out.push(
+                    `w: ${noteTokens
+                        .map((t) => (t.kind === 'rest' ? '*' : formatButtonCodeAsRowTicks(resolveButtonRow(pullButtonRowMap, t.pitch), rowStyle)))
+                        .join(' ')}`,
+                );
+            }
         }
     }
+
+    flushLyrics();
 
     return out.join('\n');
 }

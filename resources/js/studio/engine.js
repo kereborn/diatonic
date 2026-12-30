@@ -4,8 +4,18 @@ import { buildKeyIndex, resolveKeysForNote } from './keyIndex.js';
 import { resolveEventBeats } from './timeline.js';
 import { createScheduler, resolveEventPayload } from './scheduler.js';
 import { createSheetController } from './sheetController.js';
-import { applyTheme, bindLivewireSync, clampBpm, emitStudioEvent } from './events.js';
+import {
+    applyTheme,
+    bindAbcChangeListener,
+    bindLivewireSync,
+    clampBpm,
+    emitStudioEvent,
+} from './events.js';
 import { applyWTablature } from './w-tablature.js';
+import { buildChordArpeggioAbc } from './chord-arpeggios.js';
+
+const ABC_EDITOR_SELECTOR =
+    'textarea.abc-editor__textarea, textarea[name*="abc" i], textarea[wire\\:model*="abc" i], textarea[x-model*="abc" i], textarea.studio-abc-editor, .studio-abc-editor textarea, [data-abc-editor]';
 
 export function studioEngine(initial = {}) {
     const player = attachGlobalPlayer();
@@ -13,6 +23,7 @@ export function studioEngine(initial = {}) {
 
     let keyIndex = { byId: new Map(), byPitch: new Map() };
     let unbindLivewire = null;
+    let unbindAbcChange = null;
     let scheduler = null;
     let sheet = null;
     let loopTimer = null;
@@ -28,12 +39,15 @@ export function studioEngine(initial = {}) {
         ...bankState,
 
         theme: localStorage.getItem('studio-theme') || 'system',
+        rowStyle: localStorage.getItem('studio-row-style') || 'primes',
+        mode: initial.mode ?? 'studio',
+        activeChord: 'C',
         abc: initial.abc ?? '',
         events: Array.isArray(initial.events) ? initial.events : [],
         bpm: Number(initial.bpm) || 120,
         _serverBpm: Number(initial.bpm) || 120,
         _bpmDirty: false,
-        bellowsDirection: initial.bellowsDirection ?? 'push',
+        bellowsDirection: initial.bellowsDirection ?? 'pull',
         keyOrientation: 'horizontal',
         buttonRowMap: initial.buttonRowMap ?? {},
         pullButtonRowMap: initial.pullButtonRowMap ?? {},
@@ -46,6 +60,10 @@ export function studioEngine(initial = {}) {
         loopStart: null,
         loopEnd: null,
 
+        _pendingRoot: null,
+        _pendingTimer: null,
+        _boundKeydown: null,
+
         visibility: {
             treble: true,
             bass: true,
@@ -53,9 +71,10 @@ export function studioEngine(initial = {}) {
             sheet: true,
             labels: true,
             highlights: true,
-            tabNoteNames: true,
-            tabButtonRows: true,
+            tabNoteNames: false,
+            tabButtonRows: false,
             tabPullButtons: false,
+            tabMergedPushPull: true,
         },
 
         init() {
@@ -120,6 +139,16 @@ export function studioEngine(initial = {}) {
                 });
                 sheet.scheduleRender(this.getRenderableAbc(), { force: true });
             });
+
+            unbindAbcChange = bindAbcChangeListener(() => {
+                const scope = this.$root ?? document;
+                return this.$refs?.abcEditor ?? scope.querySelector(ABC_EDITOR_SELECTOR);
+            });
+
+            if (this.mode === 'chords') {
+                this._boundKeydown = (e) => this.handleChordKeydown(e);
+                window.addEventListener('keydown', this._boundKeydown);
+            }
         },
 
         destroy() {
@@ -129,10 +158,28 @@ export function studioEngine(initial = {}) {
             sheet?.destroy();
             unbindLivewire?.();
             unbindLivewire = null;
+            unbindAbcChange?.();
+            unbindAbcChange = null;
+
+            if (this._boundKeydown) {
+                window.removeEventListener('keydown', this._boundKeydown);
+                this._boundKeydown = null;
+            }
+            if (this._pendingTimer !== null) {
+                window.clearTimeout(this._pendingTimer);
+                this._pendingTimer = null;
+            }
         },
 
         setTheme(mode) {
             this.theme = applyTheme(mode);
+        },
+
+        setRowStyle(mode) {
+            const valid = ['superscript', 'chevrons', 'primes', 'bars', 'dots'];
+            this.rowStyle = valid.includes(mode) ? mode : 'primes';
+            localStorage.setItem('studio-row-style', this.rowStyle);
+            sheet?.scheduleRender(this.getRenderableAbc(), { force: true });
         },
 
         rebuildKeyIndex() {
@@ -146,23 +193,12 @@ export function studioEngine(initial = {}) {
             return resolveKeysForNote(note, keyIndex, document);
         },
 
-        getRenderableAbc() {
-            const source = typeof this.abc === 'string' ? this.abc : '';
-            if (!source.trim()) {
-                return '';
-            }
-            const maps = this.buildLiveButtonRowMaps();
-            return applyWTablature(source, maps.push, {
-                showNotes: Boolean(this.visibility.tabNoteNames),
-                showButtonRows: Boolean(this.visibility.tabButtonRows),
-                showPullButtons: Boolean(this.visibility.tabPullButtons),
-                pullButtonRowMap: maps.pull,
-            });
-        },
-
         buildLiveButtonRowMaps() {
-            const push = { ...(this.buttonRowMap || {}) };
-            const pull = { ...(this.pullButtonRowMap || {}) };
+            const pushPrimary = {};
+            const pullPrimary = {};
+            const pushFallback = {};
+            const pullFallback = {};
+
             const buttons = document.querySelectorAll('.split-key[data-group="treble"][data-key]');
 
             for (const btn of buttons) {
@@ -174,17 +210,233 @@ export function studioEngine(initial = {}) {
                 const code = `${index + 1}R${rowNum}`;
                 const topPitch = String(btn.dataset.top || '').trim().toUpperCase();
                 const bottomPitch = String(btn.dataset.bottom || '').trim().toUpperCase();
+                const isDefaultRow = rowNum <= 2;
 
-                if (topPitch && !push[topPitch]) push[topPitch] = code;
-                if (bottomPitch && !pull[bottomPitch]) pull[bottomPitch] = code;
+                if (topPitch) {
+                    const target = isDefaultRow ? pushPrimary : pushFallback;
+                    if (!target[topPitch]) target[topPitch] = code;
+                }
+                if (bottomPitch) {
+                    const target = isDefaultRow ? pullPrimary : pullFallback;
+                    if (!target[bottomPitch]) target[bottomPitch] = code;
+                }
             }
 
-            return { push, pull };
+            return {
+                push: {
+                    ...pushFallback,
+                    ...(this.buttonRowMap || {}),
+                    ...pushPrimary,
+                },
+                pull: {
+                    ...pullFallback,
+                    ...(this.pullButtonRowMap || {}),
+                    ...pullPrimary,
+                },
+            };
+        },
+
+        buildBassAvailabilityMap() {
+            const map = {};
+            const buttons = Array.from(
+                document.querySelectorAll('.split-key[data-group="bass"][data-key]'),
+            );
+
+            const rankOrder = (btn) => {
+                const m = String(btn.dataset.rank || '').match(/\d+/);
+                return m ? Number(m[0]) : 99;
+            };
+
+            const ordered = [
+                ...buttons.filter((btn) => rankOrder(btn) <= 2),
+                ...buttons.filter((btn) => rankOrder(btn) > 2),
+            ];
+
+            const isChordLabel = (raw) => {
+                const v = String(raw ?? '').trim().toUpperCase();
+                if (!v) return false;
+                if (/[_-](MAJ|MIN|M|DIM|AUG|7|SUS|ADD)/i.test(v)) return true;
+                return /^[A-G][#B♯♭]?(?:M|MAJ|MIN|DIM|AUG|SUS)?\d*(?:\/[A-G][#B♯♭]?)?$/.test(v)
+                    && !/[A-G][#B♯♭]?-?\d+$/.test(v);
+            };
+
+            const ensureEntry = (key) => {
+                if (!map[key]) {
+                    map[key] = { push: false, pull: false, pushChord: false, pullChord: false };
+                }
+                return map[key];
+            };
+
+            for (const btn of ordered) {
+                if (btn.dataset.empty === 'true') continue;
+                const halves = btn.querySelectorAll('.split-key__half');
+                const topLabel = String(btn.dataset.top || halves[0]?.textContent || '')
+                    .trim()
+                    .toUpperCase();
+                const bottomLabel = String(btn.dataset.bottom || halves[1]?.textContent || '')
+                    .trim()
+                    .toUpperCase();
+                const isChordKind = btn.dataset.kind === 'chord';
+
+                for (const [label, side, chordFlag] of [
+                    [topLabel, 'push', 'pushChord'],
+                    [bottomLabel, 'pull', 'pullChord'],
+                ]) {
+                    if (!label || !isChordLabel(label)) continue;
+                    const hasChord = isChordKind || /7|M|DIM|AUG|SUS/.test(label);
+                    const keys = [label];
+                    const rootMatch = label.match(/^([A-G][#B]?)/);
+                    if (rootMatch && rootMatch[1] !== label) {
+                        keys.push(rootMatch[1]);
+                    }
+                    for (const k of keys) {
+                        const entry = ensureEntry(k);
+                        entry[side] = true;
+                        if (hasChord) entry[chordFlag] = true;
+                    }
+                }
+            }
+
+            return map;
+        },
+
+        buildBassChordDirectionMap() {
+            const map = {
+                A: 'pull',
+                D: 'pull',
+                E: 'push',
+                E7: 'push',
+            };
+
+            const avail = this.buildBassAvailabilityMap();
+            for (const [key, flags] of Object.entries(avail)) {
+                if (key in map) continue;
+                if (flags.push && flags.pull) {
+                    if (flags.pushChord && flags.pullChord) map[key] = 'pull';
+                    else if (flags.pushChord) map[key] = 'push';
+                    else if (flags.pullChord) map[key] = 'pull';
+                } else if (flags.push) {
+                    map[key] = 'push';
+                } else if (flags.pull) {
+                    map[key] = 'pull';
+                }
+            }
+
+            return map;
+        },
+
+        getRenderableAbc() {
+            const source = typeof this.abc === 'string' ? this.abc : '';
+            if (!source.trim()) {
+                return '';
+            }
+            const maps = this.buildLiveButtonRowMaps();
+            return applyWTablature(source, maps.push, {
+                showNotes: Boolean(this.visibility.tabNoteNames),
+                showButtonRows: Boolean(this.visibility.tabButtonRows),
+                showPullButtons: Boolean(this.visibility.tabPullButtons),
+                mergedPushPull: Boolean(this.visibility.tabMergedPushPull),
+                pullButtonRowMap: maps.pull,
+                chordDirectionMap: this.buildBassChordDirectionMap(),
+                bassAvailabilityMap: this.buildBassAvailabilityMap(),
+                defaultDirection: this.bellowsDirection || 'pull',
+                rowStyle: this.rowStyle,
+            });
         },
 
         renderSheet({ force = true } = {}) {
             sheet?.render(this.getRenderableAbc(), { force });
         },
+
+        scheduleSheetRender(_abc = null, { force = true } = {}) {
+            sheet?.scheduleRender(this.getRenderableAbc(), { force });
+        },
+
+        handleChordKeydown(e) {
+            if (this.mode !== 'chords' || e.metaKey || e.ctrlKey) return;
+
+            const target = e.target;
+            if (
+                target instanceof HTMLElement
+                && target.closest('input, textarea, select, [contenteditable="true"], .studio-abc-editor, .abc-editor__textarea')
+            ) {
+                return;
+            }
+
+            const key = String(e.key || '');
+            const lower = key.toLowerCase();
+
+            const flushPending = (acc = '') => {
+                if (this._pendingTimer !== null) {
+                    window.clearTimeout(this._pendingTimer);
+                    this._pendingTimer = null;
+                }
+                const letter = this._pendingRoot;
+                this._pendingRoot = null;
+                if (letter) {
+                    this.selectChordRoot(letter, acc);
+                }
+            };
+
+            if (/^[a-g]$/i.test(lower)) {
+                e.preventDefault();
+                flushPending('');
+
+                const modifierAcc = e.shiftKey ? '#' : (e.altKey ? 'b' : '');
+                if (modifierAcc) {
+                    this.selectChordRoot(lower.toUpperCase(), modifierAcc);
+                    return;
+                }
+
+                this._pendingRoot = lower.toUpperCase();
+                this._pendingTimer = window.setTimeout(() => flushPending(''), 600);
+                return;
+            }
+
+            if ((key === '#' || lower === 'b') && this._pendingRoot) {
+                e.preventDefault();
+                flushPending(key === '#' ? '#' : 'b');
+            }
+        },
+
+        selectChordRoot(letter, accidental = '') {
+            const built = buildChordArpeggioAbc(letter, accidental);
+            if (!built) return;
+
+            this.activeChord = built.chord;
+            this.abc = built.abc;
+            this.events = built.events;
+            scheduler?.rebuildOffsets(this.events);
+            this.activeIndex = -1;
+
+            const scope = this.$root ?? document;
+            const editorEl =
+                this.$refs?.abcEditor
+                ?? scope.querySelector(ABC_EDITOR_SELECTOR);
+
+            if (editorEl instanceof HTMLTextAreaElement || editorEl instanceof HTMLInputElement) {
+                editorEl.value = built.abc;
+                editorEl.dispatchEvent(new Event('input', { bubbles: true }));
+                editorEl.dispatchEvent(new Event('change', { bubbles: true }));
+            }
+
+            if (
+                this.$wire
+                && typeof this.$wire.set === 'function'
+                && Object.prototype.hasOwnProperty.call(this.$wire, 'abc')
+            ) {
+                this.$wire.set('abc', built.abc, false);
+            }
+
+            sheet?.scheduleRender(this.getRenderableAbc(), { force: true });
+            emitStudioEvent('studio-abc-change', {
+                abc: this.abc,
+                chord: this.activeChord,
+                events: this.events,
+                force: true,
+            });
+        },
+
 
         sync(payload = {}) {
             let shouldRenderSheet = false;
@@ -195,19 +447,11 @@ export function studioEngine(initial = {}) {
                 emitStudioEvent('studio-abc-change', { abc: this.abc });
             }
 
-            if (payload.bellowsDirection !== undefined) {
-                this.bellowsDirection = payload.bellowsDirection;
-                shouldRenderSheet = true;
-            }
-
-            if (payload.buttonRowMap && typeof payload.buttonRowMap === 'object') {
-                this.buttonRowMap = payload.buttonRowMap;
-                shouldRenderSheet = true;
-            }
-
-            if (payload.pullButtonRowMap && typeof payload.pullButtonRowMap === 'object') {
-                this.pullButtonRowMap = payload.pullButtonRowMap;
-                shouldRenderSheet = true;
+            for (const key of ['bellowsDirection', 'buttonRowMap', 'pullButtonRowMap']) {
+                if (payload[key] !== undefined && payload[key] !== null) {
+                    this[key] = payload[key];
+                    shouldRenderSheet = true;
+                }
             }
 
             if (shouldRenderSheet) {
@@ -306,11 +550,18 @@ export function studioEngine(initial = {}) {
             });
         },
 
+        _startPlaybackAt(startIdx) {
+            clearLoopTimer();
+            this.rebuildKeyIndex();
+            this.isPlaying = true;
+            this.isPaused = false;
+            scheduler?.start(this.events, startIdx);
+        },
+
         play() {
             if (this.events.length === 0 || (this.isPlaying && !this.isPaused)) {
                 return;
             }
-            clearLoopTimer();
             let startIdx = this.activeIndex >= 0 && this.activeIndex < this.events.length
                 ? this.activeIndex
                 : 0;
@@ -322,10 +573,7 @@ export function studioEngine(initial = {}) {
             ) {
                 startIdx = this.loopStart;
             }
-            this.rebuildKeyIndex();
-            this.isPlaying = true;
-            this.isPaused = false;
-            scheduler?.start(this.events, startIdx);
+            this._startPlaybackAt(startIdx);
         },
 
         pause() {
@@ -358,12 +606,8 @@ export function studioEngine(initial = {}) {
             if (!Number.isInteger(idx) || idx < 0 || idx >= this.events.length) {
                 return;
             }
-            clearLoopTimer();
             this.activeIndex = idx;
-            this.rebuildKeyIndex();
-            this.isPlaying = true;
-            this.isPaused = false;
-            scheduler?.start(this.events, idx);
+            this._startPlaybackAt(idx);
             sheet?.highlight(idx);
         },
 
@@ -383,6 +627,7 @@ export function studioEngine(initial = {}) {
                 || key === 'tabNoteNames'
                 || key === 'tabButtonRows'
                 || key === 'tabPullButtons'
+                || key === 'tabMergedPushPull'
             ) {
                 sheet?.scheduleRender(this.getRenderableAbc(), { force: true });
             }

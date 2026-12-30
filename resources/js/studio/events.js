@@ -1,34 +1,54 @@
-const LIVEWIRE_DOM_EVENTS = ['livewire:morph', 'livewire:morphed'];
+export function clampBpm(value, min = 30, max = 260) {
+    const parsed = Number.parseInt(value, 10);
+    if (Number.isNaN(parsed)) return 120;
+    return Math.max(min, Math.min(max, parsed));
+}
 
 export function emitStudioEvent(name, detail = {}) {
     window.dispatchEvent(new CustomEvent(name, { detail }));
 }
 
-export function bindLivewireSync(handler) {
-    window.addEventListener('livewire:navigated', handler);
-    for (const evt of LIVEWIRE_DOM_EVENTS) {
-        document.addEventListener(evt, handler);
+export function applyTheme(theme) {
+    const root = document.documentElement;
+    if (theme === 'light' || theme === 'dark') {
+        root.setAttribute('data-theme', theme);
+    } else {
+        root.removeAttribute('data-theme');
     }
+}
+
+export function bindLivewireSync(onSync) {
+    const handler = () => {
+        if (typeof onSync === 'function') {
+            onSync();
+        }
+    };
+
+    document.addEventListener('livewire:navigated', handler);
+    window.addEventListener('studio-engine-sync', handler);
 
     return () => {
-        window.removeEventListener('livewire:navigated', handler);
-        for (const evt of LIVEWIRE_DOM_EVENTS) {
-            document.removeEventListener(evt, handler);
-        }
+        document.removeEventListener('livewire:navigated', handler);
+        window.removeEventListener('studio-engine-sync', handler);
     };
 }
 
-export function clampBpm(rawValue, fallback = 120) {
-    const parsed = Math.round(Number(rawValue));
-    if (!Number.isFinite(parsed)) {
-        return fallback;
-    }
-    return Math.max(30, Math.min(300, parsed));
-}
+export function bindAbcChangeListener(getEditorEl) {
+    const onAbcChange = (event) => {
+        const nextAbc = event?.detail?.abc;
+        if (typeof nextAbc !== 'string') return;
 
-export function applyTheme(mode) {
-    const valid = mode === 'light' || mode === 'dark' || mode === 'system' ? mode : 'system';
-    document.documentElement.setAttribute('data-theme', valid);
-    localStorage.setItem('studio-theme', valid);
-    return valid;
+        const editorEl = typeof getEditorEl === 'function' ? getEditorEl() : null;
+        if (!editorEl) return;
+        if (!event?.detail?.force && document.activeElement === editorEl) return;
+
+        if (editorEl.value !== nextAbc) {
+            editorEl.value = nextAbc;
+            editorEl.dispatchEvent(new Event('input', { bubbles: true }));
+            editorEl.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+    };
+
+    window.addEventListener('studio-abc-change', onAbcChange);
+    return () => window.removeEventListener('studio-abc-change', onAbcChange);
 }

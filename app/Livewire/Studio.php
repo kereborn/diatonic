@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Livewire\Studio;
+namespace App\Livewire;
 
 use App\Services\Studio\AbcTablatureCompiler;
 use App\Services\Studio\BankHydrator;
@@ -11,7 +11,7 @@ use Livewire\Attributes\Layout;
 use Livewire\Component;
 
 #[Layout('components.layouts.app')]
-class Workspace extends Component
+class Studio extends Component
 {
     public string $topology = '';
     public string $tuning = '';
@@ -36,8 +36,12 @@ class Workspace extends Component
     public array $trebleRows = [];
     public array $bassKeys = [];
     public array $tablatureEvents = [];
+
     /** @var array<string, string> */
     public array $tabButtonRowMap = [];
+
+    /** @var array<string, string> */
+    public array $tabPullButtonRowMap = [];
 
     public function mount(): void
     {
@@ -79,14 +83,12 @@ class Workspace extends Component
 
     public function updatedLabelMode(): void
     {
-        $this->buildBanks();
-        $this->parseAbc();
+        $this->refreshBanksAndAbc();
     }
 
     public function updatedMirrorBassY(): void
     {
-        $this->buildBanks();
-        $this->parseAbc();
+        $this->refreshBanksAndAbc();
     }
 
     public function updatedBellowsDirection(): void
@@ -102,6 +104,14 @@ class Workspace extends Component
     public function newAbc(): void
     {
         $this->abcSource = "X:1\nT:Untitled\nM:4/4\nL:1/4\nK:C\nz4|";
+        $this->parseAbc();
+    }
+
+    protected function refreshBanksAndAbc(?array $tuningConfig = null, ?BankHydrator $hydrator = null): void
+    {
+        $hydrator ??= app(BankHydrator::class);
+        $this->buildBanks($tuningConfig, $hydrator);
+        $this->rebuildTabButtonRowMap($hydrator);
         $this->parseAbc();
     }
 
@@ -126,8 +136,7 @@ class Workspace extends Component
         $this->topology = $resolved['topology'];
         $this->topologyMeta = $resolved['meta'];
 
-        $this->buildBanks($tuningConfig, $hydrator);
-        $this->parseAbc();
+        $this->refreshBanksAndAbc($tuningConfig, $hydrator);
     }
 
     protected function buildBanks(?array $tuningConfig = null, ?BankHydrator $hydrator = null): void
@@ -144,6 +153,15 @@ class Workspace extends Component
 
         $this->trebleRows = $banks['trebleRows'];
         $this->bassKeys = $banks['bassKeys'];
+    }
+
+    protected function rebuildTabButtonRowMap(?BankHydrator $hydrator = null): void
+    {
+        $hydrator ??= app(BankHydrator::class);
+        $rows = $this->trebleRows ?? [];
+
+        $this->tabButtonRowMap = $hydrator->buildTabButtonRowMap($rows, 'push');
+        $this->tabPullButtonRowMap = $hydrator->buildTabButtonRowMap($rows, 'pull');
     }
 
     protected function parseAbc(): void
@@ -182,18 +200,4 @@ class Workspace extends Component
             'tunings' => $tunings,
         ]);
     }
-
-    /** @var array<string, string> */
-    public array $tabPullButtonRowMap = [];
-
-    protected function rebuildTabButtonRowMap(?BankHydrator $hydrator = null): void
-    {
-        $hydrator ??= app(BankHydrator::class);
-        $rows = $this->trebleRows ?? [];
-
-        $this->tabButtonRowMap = $hydrator->buildTabButtonRowMap($rows, 'push');
-        $this->tabPullButtonRowMap = $hydrator->buildTabButtonRowMap($rows, 'pull');
-    }
-
-
 }
