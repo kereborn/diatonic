@@ -18,7 +18,7 @@
             :aria-pressed="visibility.tabNoteNames ? 'true' : 'false'"
             @click="toggleVisibility('tabNoteNames')"
         >
-            w: Notes
+            Notes
         </button>
 
         <button
@@ -28,7 +28,7 @@
             :aria-pressed="visibility.tabButtonRows ? 'true' : 'false'"
             @click="toggleVisibility('tabButtonRows')"
         >
-            w: Buttons
+            Push
         </button>
 
         <button
@@ -38,7 +38,7 @@
             :aria-pressed="visibility.tabPullButtons ? 'true' : 'false'"
             @click="toggleVisibility('tabPullButtons')"
         >
-            w: Pull
+            Pull
         </button>
 
         <button
@@ -48,7 +48,7 @@
             :aria-pressed="visibility.tabMergedPushPull ? 'true' : 'false'"
             @click="toggleVisibility('tabMergedPushPull')"
         >
-            w: Merged
+            Tabs
         </button>
 
         <label class="studio-field">

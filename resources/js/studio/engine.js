@@ -34,7 +34,7 @@ export function studioEngine(initial = {}) {
         bpm: Number(initial.bpm) || 120,
         _serverBpm: Number(initial.bpm) || 120,
         _bpmDirty: false,
-        bellowsDirection: initial.bellowsDirection ?? 'push',
+        bellowsDirection: initial.bellowsDirection ?? 'pull',
         keyOrientation: 'horizontal',
         buttonRowMap: initial.buttonRowMap ?? {},
         pullButtonRowMap: initial.pullButtonRowMap ?? {},
@@ -54,10 +54,10 @@ export function studioEngine(initial = {}) {
             sheet: true,
             labels: true,
             highlights: true,
-            tabNoteNames: true,
-            tabButtonRows: true,
+            tabNoteNames: false,
+            tabButtonRows: false,
             tabPullButtons: false,
-            tabMergedPushPull: false,
+            tabMergedPushPull: true,
         },
 
         init() {
@@ -198,14 +198,8 @@ export function studioEngine(initial = {}) {
             };
         },
 
-        buildBassChordDirectionMap() {
-            const map = {
-                A: 'pull',
-                D: 'pull',
-                E: 'push',
-                E7: 'push',
-            };
-
+        buildBassAvailabilityMap() {
+            const map = {};
             const buttons = Array.from(
                 document.querySelectorAll('.split-key[data-group="bass"][data-key]'),
             );
@@ -215,34 +209,80 @@ export function studioEngine(initial = {}) {
                 return m ? Number(m[0]) : 99;
             };
 
-            const primaryButtons = buttons.filter((btn) => rankOrder(btn) <= 2);
-            const secondaryButtons = buttons.filter((btn) => rankOrder(btn) > 2);
+            const ordered = [
+                ...buttons.filter((btn) => rankOrder(btn) <= 2),
+                ...buttons.filter((btn) => rankOrder(btn) > 2),
+            ];
 
-            const ingest = (list) => {
-                for (const btn of list) {
-                    if (btn.dataset.empty === 'true') continue;
-                    const halves = btn.querySelectorAll('.split-key__half');
-                    const topLabel = String(btn.dataset.top || halves[0]?.textContent || '')
-                        .trim()
-                        .toUpperCase();
-                    const bottomLabel = String(btn.dataset.bottom || halves[1]?.textContent || '')
-                        .trim()
-                        .toUpperCase();
-
-                    for (const [label, dir] of [
-                        [topLabel, 'push'],
-                        [bottomLabel, 'pull'],
-                    ]) {
-                        if (!label || !/^[A-G][#B]?7?$/.test(label)) continue;
-                        if (!(label in map)) {
-                            map[label] = dir;
-                        }
-                    }
-                }
+            const isChordLabel = (raw) => {
+                const v = String(raw ?? '').trim().toUpperCase();
+                if (!v) return false;
+                if (/[_-](MAJ|MIN|M|DIM|AUG|7|SUS|ADD)/i.test(v)) return true;
+                return /^[A-G][#B♯♭]?(?:M|MAJ|MIN|DIM|AUG|SUS)?\d*(?:\/[A-G][#B♯♭]?)?$/.test(v)
+                    && !/[A-G][#B♯♭]?-?\d+$/.test(v);
             };
 
-            ingest(primaryButtons);
-            ingest(secondaryButtons);
+            const ensureEntry = (key) => {
+                if (!map[key]) {
+                    map[key] = { push: false, pull: false, pushChord: false, pullChord: false };
+                }
+                return map[key];
+            };
+
+            for (const btn of ordered) {
+                if (btn.dataset.empty === 'true') continue;
+                const halves = btn.querySelectorAll('.split-key__half');
+                const topLabel = String(btn.dataset.top || halves[0]?.textContent || '')
+                    .trim()
+                    .toUpperCase();
+                const bottomLabel = String(btn.dataset.bottom || halves[1]?.textContent || '')
+                    .trim()
+                    .toUpperCase();
+                const isChordKind = btn.dataset.kind === 'chord';
+
+                for (const [label, side, chordFlag] of [
+                    [topLabel, 'push', 'pushChord'],
+                    [bottomLabel, 'pull', 'pullChord'],
+                ]) {
+                    if (!label || !isChordLabel(label)) continue;
+                    const hasChord = isChordKind || /7|M|DIM|AUG|SUS/.test(label);
+                    const keys = [label];
+                    const rootMatch = label.match(/^([A-G][#B]?)/);
+                    if (rootMatch && rootMatch[1] !== label) {
+                        keys.push(rootMatch[1]);
+                    }
+                    for (const k of keys) {
+                        const entry = ensureEntry(k);
+                        entry[side] = true;
+                        if (hasChord) entry[chordFlag] = true;
+                    }
+                }
+            }
+
+            return map;
+        },
+
+        buildBassChordDirectionMap() {
+            const map = {
+                A: 'pull',
+                D: 'pull',
+                E: 'push',
+                E7: 'push',
+            };
+
+            const avail = this.buildBassAvailabilityMap();
+            for (const [key, flags] of Object.entries(avail)) {
+                if (key in map) continue;
+                if (flags.push && flags.pull) {
+                    if (flags.pushChord && flags.pullChord) map[key] = 'pull';
+                    else if (flags.pushChord) map[key] = 'push';
+                    else if (flags.pullChord) map[key] = 'pull';
+                } else if (flags.push) {
+                    map[key] = 'push';
+                } else if (flags.pull) {
+                    map[key] = 'pull';
+                }
+            }
 
             return map;
         },
@@ -260,7 +300,8 @@ export function studioEngine(initial = {}) {
                 mergedPushPull: Boolean(this.visibility.tabMergedPushPull),
                 pullButtonRowMap: maps.pull,
                 chordDirectionMap: this.buildBassChordDirectionMap(),
-                defaultDirection: this.bellowsDirection,
+                bassAvailabilityMap: this.buildBassAvailabilityMap(),
+                defaultDirection: this.bellowsDirection || 'pull',
                 rowStyle: this.rowStyle,
             });
         },
