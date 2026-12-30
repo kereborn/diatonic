@@ -91,7 +91,11 @@ export function createSplitKeyBankState(audioEngine = null) {
             const rect = el.getBoundingClientRect();
             if (el.dataset.orientation === 'vertical') {
                 const midpoint = rect.left + rect.width / 2;
-                return event.clientX <= midpoint ? 'pull' : 'push';
+                const isLeft = event.clientX <= midpoint;
+                if (el.dataset.group === 'bass') {
+                    return isLeft ? 'push' : 'pull';
+                }
+                return isLeft ? 'pull' : 'push';
             }
             const midpoint = rect.top + rect.height / 2;
             return event.clientY <= midpoint ? 'push' : 'pull';
