@@ -1,8 +1,10 @@
 <?php
 
-use App\Livewire\Studio\Workspace;
 use Illuminate\Support\Facades\Route;
+use App\Livewire\Studio;
+use App\Livewire\Chords;
 
 Route::view('/', 'welcome')->name('home');
 
-Route::get('/studio', Workspace::class)->name('studio');
+Route::get('/studio', Studio::class)->name('studio');
+Route::get('/chords', Chords::class)->name('chords');

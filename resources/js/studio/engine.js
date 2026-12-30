@@ -4,8 +4,18 @@ import { buildKeyIndex, resolveKeysForNote } from './keyIndex.js';
 import { resolveEventBeats } from './timeline.js';
 import { createScheduler, resolveEventPayload } from './scheduler.js';
 import { createSheetController } from './sheetController.js';
-import { applyTheme, bindLivewireSync, clampBpm, emitStudioEvent } from './events.js';
+import {
+    applyTheme,
+    bindAbcChangeListener,
+    bindLivewireSync,
+    clampBpm,
+    emitStudioEvent,
+} from './events.js';
 import { applyWTablature } from './w-tablature.js';
+import { buildChordArpeggioAbc } from './chord-arpeggios.js';
+
+const ABC_EDITOR_SELECTOR =
+    'textarea.abc-editor__textarea, textarea[name*="abc" i], textarea[wire\\:model*="abc" i], textarea[x-model*="abc" i], textarea.studio-abc-editor, .studio-abc-editor textarea, [data-abc-editor]';
 
 export function studioEngine(initial = {}) {
     const player = attachGlobalPlayer();
@@ -13,6 +23,7 @@ export function studioEngine(initial = {}) {
 
     let keyIndex = { byId: new Map(), byPitch: new Map() };
     let unbindLivewire = null;
+    let unbindAbcChange = null;
     let scheduler = null;
     let sheet = null;
     let loopTimer = null;
@@ -29,6 +40,8 @@ export function studioEngine(initial = {}) {
 
         theme: localStorage.getItem('studio-theme') || 'system',
         rowStyle: localStorage.getItem('studio-row-style') || 'primes',
+        mode: initial.mode ?? 'studio',
+        activeChord: 'C',
         abc: initial.abc ?? '',
         events: Array.isArray(initial.events) ? initial.events : [],
         bpm: Number(initial.bpm) || 120,
@@ -46,6 +59,10 @@ export function studioEngine(initial = {}) {
         loopEnabled: false,
         loopStart: null,
         loopEnd: null,
+
+        _pendingRoot: null,
+        _pendingTimer: null,
+        _boundKeydown: null,
 
         visibility: {
             treble: true,
@@ -122,6 +139,16 @@ export function studioEngine(initial = {}) {
                 });
                 sheet.scheduleRender(this.getRenderableAbc(), { force: true });
             });
+
+            unbindAbcChange = bindAbcChangeListener(() => {
+                const scope = this.$root ?? document;
+                return this.$refs?.abcEditor ?? scope.querySelector(ABC_EDITOR_SELECTOR);
+            });
+
+            if (this.mode === 'chords') {
+                this._boundKeydown = (e) => this.handleChordKeydown(e);
+                window.addEventListener('keydown', this._boundKeydown);
+            }
         },
 
         destroy() {
@@ -131,6 +158,17 @@ export function studioEngine(initial = {}) {
             sheet?.destroy();
             unbindLivewire?.();
             unbindLivewire = null;
+            unbindAbcChange?.();
+            unbindAbcChange = null;
+
+            if (this._boundKeydown) {
+                window.removeEventListener('keydown', this._boundKeydown);
+                this._boundKeydown = null;
+            }
+            if (this._pendingTimer !== null) {
+                window.clearTimeout(this._pendingTimer);
+                this._pendingTimer = null;
+            }
         },
 
         setTheme(mode) {
@@ -313,6 +351,92 @@ export function studioEngine(initial = {}) {
         scheduleSheetRender(_abc = null, { force = true } = {}) {
             sheet?.scheduleRender(this.getRenderableAbc(), { force });
         },
+
+        handleChordKeydown(e) {
+            if (this.mode !== 'chords' || e.metaKey || e.ctrlKey) return;
+
+            const target = e.target;
+            if (
+                target instanceof HTMLElement
+                && target.closest('input, textarea, select, [contenteditable="true"], .studio-abc-editor, .abc-editor__textarea')
+            ) {
+                return;
+            }
+
+            const key = String(e.key || '');
+            const lower = key.toLowerCase();
+
+            const flushPending = (acc = '') => {
+                if (this._pendingTimer !== null) {
+                    window.clearTimeout(this._pendingTimer);
+                    this._pendingTimer = null;
+                }
+                const letter = this._pendingRoot;
+                this._pendingRoot = null;
+                if (letter) {
+                    this.selectChordRoot(letter, acc);
+                }
+            };
+
+            if (/^[a-g]$/i.test(lower)) {
+                e.preventDefault();
+                flushPending('');
+
+                const modifierAcc = e.shiftKey ? '#' : (e.altKey ? 'b' : '');
+                if (modifierAcc) {
+                    this.selectChordRoot(lower.toUpperCase(), modifierAcc);
+                    return;
+                }
+
+                this._pendingRoot = lower.toUpperCase();
+                this._pendingTimer = window.setTimeout(() => flushPending(''), 600);
+                return;
+            }
+
+            if ((key === '#' || lower === 'b') && this._pendingRoot) {
+                e.preventDefault();
+                flushPending(key === '#' ? '#' : 'b');
+            }
+        },
+
+        selectChordRoot(letter, accidental = '') {
+            const built = buildChordArpeggioAbc(letter, accidental);
+            if (!built) return;
+
+            this.activeChord = built.chord;
+            this.abc = built.abc;
+            this.events = built.events;
+            scheduler?.rebuildOffsets(this.events);
+            this.activeIndex = -1;
+
+            const scope = this.$root ?? document;
+            const editorEl =
+                this.$refs?.abcEditor
+                ?? scope.querySelector(ABC_EDITOR_SELECTOR);
+
+            if (editorEl instanceof HTMLTextAreaElement || editorEl instanceof HTMLInputElement) {
+                editorEl.value = built.abc;
+                editorEl.dispatchEvent(new Event('input', { bubbles: true }));
+                editorEl.dispatchEvent(new Event('change', { bubbles: true }));
+            }
+
+            if (
+                this.$wire
+                && typeof this.$wire.set === 'function'
+                && Object.prototype.hasOwnProperty.call(this.$wire, 'abc')
+            ) {
+                this.$wire.set('abc', built.abc, false);
+            }
+
+            sheet?.scheduleRender(this.getRenderableAbc(), { force: true });
+            emitStudioEvent('studio-abc-change', {
+                abc: this.abc,
+                chord: this.activeChord,
+                events: this.events,
+                force: true,
+            });
+        },
+
 
         sync(payload = {}) {
             let shouldRenderSheet = false;

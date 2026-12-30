@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Livewire\Studio;
+namespace App\Livewire;
 
 use App\Services\Studio\AbcTablatureCompiler;
 use App\Services\Studio\BankHydrator;
@@ -11,7 +11,7 @@ use Livewire\Attributes\Layout;
 use Livewire\Component;
 
 #[Layout('components.layouts.app')]
-class Workspace extends Component
+class Studio extends Component
 {
     public string $topology = '';
     public string $tuning = '';
