@@ -33,32 +33,18 @@
         filter: none !important;
     }
 
-    .sheet-canvas svg .abcjs-staff,
-    .sheet-canvas svg .abcjs-bar,
-    .sheet-canvas svg .abcjs-stem,
-    .sheet-canvas svg .abcjs-beam,
-    .sheet-canvas svg .abcjs-ledger {
+    .sheet-canvas svg :is(.abcjs-staff, .abcjs-bar, .abcjs-stem, .abcjs-beam, .abcjs-ledger) {
         stroke: #0f172a;
     }
 
-    .sheet-canvas svg .abcjs-note_head,
-    .sheet-canvas svg .abcjs-clef,
-    .sheet-canvas svg .abcjs-key-signature,
-    .sheet-canvas svg .abcjs-time-signature,
-    .sheet-canvas svg .abcjs-lyric {
+    .sheet-canvas svg :is(.abcjs-note_head, .abcjs-clef, .abcjs-key-signature, .abcjs-time-signature, .abcjs-lyric) {
         fill: #0f172a;
     }
 
     .sheet-canvas svg .is-playing-note,
-    .sheet-canvas svg .is-playing-note * {
-        fill: #d97706;
-        stroke: #d97706;
-    }
-
-    .sheet-canvas svg .is-playing-note.is-pull,
-    .sheet-canvas svg .is-playing-note.is-pull * {
-        fill: #7c3aed;
-        stroke: #7c3aed;
+    .sheet-canvas svg .is-playing-note :is(path, ellipse, circle, use, rect, polygon) {
+        fill: #d97706 !important;
+        stroke: #b45309 !important;
     }
 
     .tab-strip {
@@ -107,16 +93,4 @@
         box-shadow: 0 0 0 2px var(--tab-playing-ring);
         background-color: var(--tab-playing-bg);
     }
-
-    .sheet-canvas svg .is-playing-note,
-    .sheet-canvas svg .is-playing-note path,
-    .sheet-canvas svg .is-playing-note ellipse,
-    .sheet-canvas svg .is-playing-note circle,
-    .sheet-canvas svg .is-playing-note use,
-    .sheet-canvas svg .is-playing-note rect,
-    .sheet-canvas svg .is-playing-note polygon {
-        fill: #d97706 !important;
-        stroke: #b45309 !important;
-    }
-
 }

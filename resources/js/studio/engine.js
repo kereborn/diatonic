@@ -56,6 +56,7 @@ export function studioEngine(initial = {}) {
             tabNoteNames: true,
             tabButtonRows: true,
             tabPullButtons: false,
+            tabMergedPushPull: false,
         },
 
         init() {
@@ -156,9 +157,11 @@ export function studioEngine(initial = {}) {
                 showNotes: Boolean(this.visibility.tabNoteNames),
                 showButtonRows: Boolean(this.visibility.tabButtonRows),
                 showPullButtons: Boolean(this.visibility.tabPullButtons),
+                mergedPushPull: Boolean(this.visibility.tabMergedPushPull),
                 pullButtonRowMap: maps.pull,
             });
         },
+
 
         buildLiveButtonRowMaps() {
             const push = { ...(this.buttonRowMap || {}) };
@@ -195,19 +198,11 @@ export function studioEngine(initial = {}) {
                 emitStudioEvent('studio-abc-change', { abc: this.abc });
             }
 
-            if (payload.bellowsDirection !== undefined) {
-                this.bellowsDirection = payload.bellowsDirection;
-                shouldRenderSheet = true;
-            }
-
-            if (payload.buttonRowMap && typeof payload.buttonRowMap === 'object') {
-                this.buttonRowMap = payload.buttonRowMap;
-                shouldRenderSheet = true;
-            }
-
-            if (payload.pullButtonRowMap && typeof payload.pullButtonRowMap === 'object') {
-                this.pullButtonRowMap = payload.pullButtonRowMap;
-                shouldRenderSheet = true;
+            for (const key of ['bellowsDirection', 'buttonRowMap', 'pullButtonRowMap']) {
+                if (payload[key] !== undefined && payload[key] !== null) {
+                    this[key] = payload[key];
+                    shouldRenderSheet = true;
+                }
             }
 
             if (shouldRenderSheet) {
@@ -306,11 +301,18 @@ export function studioEngine(initial = {}) {
             });
         },
 
+        _startPlaybackAt(startIdx) {
+            clearLoopTimer();
+            this.rebuildKeyIndex();
+            this.isPlaying = true;
+            this.isPaused = false;
+            scheduler?.start(this.events, startIdx);
+        },
+
         play() {
             if (this.events.length === 0 || (this.isPlaying && !this.isPaused)) {
                 return;
             }
-            clearLoopTimer();
             let startIdx = this.activeIndex >= 0 && this.activeIndex < this.events.length
                 ? this.activeIndex
                 : 0;
@@ -322,10 +324,7 @@ export function studioEngine(initial = {}) {
             ) {
                 startIdx = this.loopStart;
             }
-            this.rebuildKeyIndex();
-            this.isPlaying = true;
-            this.isPaused = false;
-            scheduler?.start(this.events, startIdx);
+            this._startPlaybackAt(startIdx);
         },
 
         pause() {
@@ -358,12 +357,8 @@ export function studioEngine(initial = {}) {
             if (!Number.isInteger(idx) || idx < 0 || idx >= this.events.length) {
                 return;
             }
-            clearLoopTimer();
             this.activeIndex = idx;
-            this.rebuildKeyIndex();
-            this.isPlaying = true;
-            this.isPaused = false;
-            scheduler?.start(this.events, idx);
+            this._startPlaybackAt(idx);
             sheet?.highlight(idx);
         },
 
@@ -383,6 +378,7 @@ export function studioEngine(initial = {}) {
                 || key === 'tabNoteNames'
                 || key === 'tabButtonRows'
                 || key === 'tabPullButtons'
+                || key === 'tabMergedPushPull'
             ) {
                 sheet?.scheduleRender(this.getRenderableAbc(), { force: true });
             }

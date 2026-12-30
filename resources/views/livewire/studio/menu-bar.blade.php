@@ -16,7 +16,7 @@
                 class="studio-btn studio-btn--toggle"
                 :class="{ 'is-active': visibility.tabNoteNames }"
                 :aria-pressed="visibility.tabNoteNames ? 'true' : 'false'"
-                @click="visibility.tabNoteNames = !visibility.tabNoteNames; renderSheet()"
+                @click="toggleVisibility('tabNoteNames')"
             >
                 w: Notes
             </button>
@@ -26,24 +26,33 @@
                 class="studio-btn studio-btn--toggle"
                 :class="{ 'is-active': visibility.tabButtonRows }"
                 :aria-pressed="visibility.tabButtonRows ? 'true' : 'false'"
-                @click="visibility.tabButtonRows = !visibility.tabButtonRows; renderSheet()"
+                @click="toggleVisibility('tabButtonRows')"
             >
-                w: Buttons
+                w: Push
             </button>
+
             <button
                 type="button"
                 class="studio-btn studio-btn--toggle"
                 :class="{ 'is-active': visibility.tabPullButtons }"
                 :aria-pressed="visibility.tabPullButtons ? 'true' : 'false'"
-                @click="visibility.tabPullButtons = !visibility.tabPullButtons; renderSheet()"
+                @click="toggleVisibility('tabPullButtons')"
             >
                 w: Pull
             </button>
 
+            <button
+                type="button"
+                class="studio-btn studio-btn--toggle"
+                :class="{ 'is-active': visibility.tabMergedPushPull }"
+                :aria-pressed="visibility.tabMergedPushPull ? 'true' : 'false'"
+                @click="toggleVisibility('tabMergedPushPull')"
+            >
+                w: Merged
+            </button>
         </div>
 
-
-        <label class="studio-field" style="margin-left: auto;">
+    <div class="studio-toolbar-group" style="margin-left: auto;">
         <label class="studio-field">
             <span>Tuning</span>
             <select wire:model.live="tuning" class="studio-select">
@@ -83,5 +92,5 @@
             <option value="light">Light</option>
             <option value="dark">Dark</option>
         </select>
-    </label>
+    </div>
 </div>

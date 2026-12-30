@@ -25,13 +25,13 @@ const ENHARMONIC_MAP = {
 };
 
 function resolveButtonRow(buttonRowMap, pitch) {
-    if (!buttonRowMap || !pitch) return '*';
+    if (!buttonRowMap || !pitch) return null;
 
     const upper = String(pitch).trim().toUpperCase();
     if (buttonRowMap[upper]) return buttonRowMap[upper];
 
     const match = upper.match(/^([A-G][#B]?)(-?\d+)$/);
-    if (!match) return '*';
+    if (!match) return null;
 
     const [, note, oct] = match;
     const altNote = ENHARMONIC_MAP[note];
@@ -39,7 +39,7 @@ function resolveButtonRow(buttonRowMap, pitch) {
         return buttonRowMap[`${altNote}${oct}`];
     }
 
-    return buttonRowMap[note] ?? '*';
+    return buttonRowMap[note] ?? null;
 }
 
 function parseKeyMap(abc) {
@@ -115,21 +115,33 @@ export function applyWTablature(
         showNotes = true,
         showButtonRows = true,
         showPullButtons = false,
+        mergedPushPull = false,
         pullButtonRowMap = {},
+        preserveLyrics = true,
     } = {},
 ) {
     const keyAcc = parseKeyMap(abc);
     const lines = abc.split(/\r?\n/);
     const out = [];
     let inHeader = true;
+    let pendingLyrics = [];
+
+    const flushLyrics = () => {
+        if (preserveLyrics && pendingLyrics.length > 0) {
+            out.push(...pendingLyrics);
+        }
+        pendingLyrics = [];
+    };
 
     for (const line of lines) {
         const trimmed = line.trim();
 
         if (/^w:/i.test(trimmed)) {
+            pendingLyrics.push(line);
             continue;
         }
 
+        flushLyrics();
         out.push(line);
 
         if (/^K:/i.test(trimmed)) {
@@ -150,14 +162,50 @@ export function applyWTablature(
             out.push(`w: ${tokens.map((t) => (t.kind === 'rest' ? '*' : t.label)).join(' ')}`);
         }
 
-        if (showButtonRows) {
-            out.push(`w: ${tokens.map((t) => (t.kind === 'rest' ? '*' : resolveButtonRow(buttonRowMap, t.pitch))).join(' ')}`);
-        }
+        if (mergedPushPull) {
+            const mergedCodes = [];
+            const pushMarks = [];
 
-        if (showPullButtons) {
-            out.push(`w: ${tokens.map((t) => (t.kind === 'rest' ? '*' : resolveButtonRow(pullButtonRowMap, t.pitch))).join(' ')}`);
+            for (const t of tokens) {
+                if (t.kind === 'rest') {
+                    mergedCodes.push('*');
+                    pushMarks.push('*');
+                    continue;
+                }
+
+                const pushCode = resolveButtonRow(buttonRowMap, t.pitch);
+                const pullCode = resolveButtonRow(pullButtonRowMap, t.pitch);
+
+                if (pushCode) {
+                    mergedCodes.push(pushCode);
+                    pushMarks.push('——');
+                } else if (pullCode) {
+                    mergedCodes.push(pullCode);
+                    pushMarks.push('*');
+                } else {
+                    mergedCodes.push('*');
+                    pushMarks.push('*');
+                }
+            }
+
+            out.push(`w: ${mergedCodes.join(' ')}`);
+            out.push(`w: ${pushMarks.join(' ')}`);
+        } else {
+            if (showButtonRows) {
+                out.push(
+                    `w: ${tokens.map((t) => (t.kind === 'rest' ? '*' : (resolveButtonRow(buttonRowMap, t.pitch) ?? '*'))).join(' ')}`,
+                );
+            }
+
+            if (showPullButtons) {
+                out.push(
+                    `w: ${tokens.map((t) => (t.kind === 'rest' ? '*' : (resolveButtonRow(pullButtonRowMap, t.pitch) ?? '*'))).join(' ')}`,
+                );
+            }
         }
     }
+
+    flushLyrics();
 
     return out.join('\n');
 }

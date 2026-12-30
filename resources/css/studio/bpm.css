@@ -1,62 +1,7 @@
 @layer components {
-
-    .studio-panel {
-        display: flex;
-        flex-direction: column;
-        gap: 0.75rem;
-        padding: 1rem;
-        background-color: #ffffff;
-        border: 1px solid #e2e8f0;
-        border-radius: 0.5rem;
-    }
-
-    .studio-panel__title {
-        font-size: 0.875rem;
-        font-weight: 700;
-        color: #334155;
-        text-transform: uppercase;
-        letter-spacing: 0.04em;
-    }
-
-    .studio-shell {
-        background-color: var(--studio-bg);
-        color: var(--studio-text);
-    }
-
-    .studio-topbar,
-    .studio-controls-bar,
-    .studio-menu-bar,
-    .studio-panel {
-        background-color: var(--studio-surface);
-        border-color: var(--studio-border);
-    }
-
-    .studio-panel__title {
-        color: var(--studio-text-muted);
-    }
-
-    .studio-btn,
-    .studio-input,
-    .studio-select {
-        background-color: var(--studio-surface);
-        border-color: var(--studio-border-strong);
-        color: var(--studio-text);
-    }
-
-    .studio-btn:hover:not(:disabled) {
-        background-color: var(--studio-surface-muted);
-    }
-
-    .studio-btn[aria-pressed="true"],
-    .studio-btn--active {
-        background-color: var(--studio-active-bg);
-        border-color: var(--studio-active-bg);
-        color: var(--studio-active-fg);
-    }
-
     .studio-panel.treble,
     .studio-panel.bass {
-        width: min-content !important;
+        width: min-content;
     }
 
     .bpm-control {
@@ -92,7 +37,8 @@
         border-radius: 9999px;
     }
 
-    .bpm-slider__input::-webkit-slider-runnable-track {
+    .bpm-slider__input::-webkit-slider-runnable-track,
+    .bpm-slider__input::-moz-range-track {
         height: 0.375rem;
         border-radius: 9999px;
         background: color-mix(in srgb, var(--bpm-accent) 30%, transparent);
@@ -108,12 +54,6 @@
         background: var(--bpm-accent-strong);
         border: 2px solid var(--bpm-accent-soft);
         box-shadow: 0 0 0 2px var(--bpm-ring);
-    }
-
-    .bpm-slider__input::-moz-range-track {
-        height: 0.375rem;
-        border-radius: 9999px;
-        background: color-mix(in srgb, var(--bpm-accent) 30%, transparent);
     }
 
     .bpm-slider__input::-moz-range-thumb {

@@ -14,9 +14,7 @@ class BankHydrator
 
         foreach ($this->groupSlotPairs($map) as $slotKey => $_pair) {
             if (preg_match('/^(row\d+)-key(\d+)$/', $slotKey, $m)) {
-                $rank = $m[1];
-                $keyNum = (int) $m[2];
-                $rows[$rank] = max($rows[$rank] ?? 0, $keyNum);
+                $rows[$m[1]] = max($rows[$m[1]] ?? 0, (int) $m[2]);
             }
         }
 
@@ -71,7 +69,6 @@ class BankHydrator
         $bassMap = is_array($tuningConfig['bass'] ?? null) ? $tuningConfig['bass'] : [];
 
         $trebleRows = $this->hydrateBankRows($trebleMap, 'treble', $allowedRows, $counts, 'note', $labelMode);
-
         $bassRows = $this->hydrateBankRows($bassMap, 'bass', [], [], 'note', $labelMode);
         $flatBass = collect($bassRows)->flatten(1)->values()->all();
 
@@ -95,13 +92,6 @@ class BankHydrator
         }
 
         $columns = array_chunk($flatBass, $rowsPerCol);
-
-//        if ($mirrorBassY) {
-//            $columns = array_map(
-//                static fn (array $col): array => array_reverse($col),
-//                $columns,
-//            );
-//        }
 
         return [
             'trebleRows' => $trebleRows,
@@ -135,8 +125,7 @@ class BankHydrator
                 continue;
             }
 
-            $index = max(0, (int) $keyNum - 1);
-            $grouped[$rank][$index] = $pair;
+            $grouped[$rank][max(0, (int) $keyNum - 1)] = $pair;
         }
 
         $rowsToBuild = $allowedRows !== [] ? $allowedRows : array_keys($grouped);
@@ -190,11 +179,6 @@ class BankHydrator
      * @param  array<string, list<array<string, mixed>>>  $trebleRows
      * @return array<string, string>  e.g. ['A4' => '1R1', 'E5' => '6R1']
      */
-
-    /**
-     * @param  array<string, list<array<string, mixed>>>  $trebleRows
-     * @return array<string, string>  e.g. ['A4' => '1R1', 'E5' => '6R1']
-     */
     public function buildTabButtonRowMap(array $trebleRows, string $direction = 'push'): array
     {
         $map = [];
@@ -233,41 +217,6 @@ class BankHydrator
         return $map;
     }
 
-    protected function normalizePitch(string $pitch): string
-    {
-        $pitch = strtoupper(trim($pitch));
-        if (! preg_match('/^([A-G])([#B]?)(-?\d+)$/', $pitch, $m)) {
-            return '';
-        }
-
-        return $m[1] . $m[2] . $m[3];
-    }
-
-    /**
-     * @return list<string>
-     */
-    protected function enharmonicVariants(string $pitch): array
-    {
-        if (! preg_match('/^([A-G])([#B])(-?\d+)$/', $pitch, $m)) {
-            return [];
-        }
-
-        [, $letter, $acc, $oct] = $m;
-        $pair = $acc === '#' ? "{$letter}#" : "{$letter}B";
-
-        $map = [
-            'C#' => 'DB', 'DB' => 'C#',
-            'D#' => 'EB', 'EB' => 'D#',
-            'F#' => 'GB', 'GB' => 'F#',
-            'G#' => 'AB', 'AB' => 'G#',
-            'A#' => 'BB', 'BB' => 'A#',
-        ];
-
-        $alt = $map[$pair] ?? null;
-
-        return $alt ? [$alt . $oct] : [];
-    }
-
     /**
      * @param  array<string, list<array<string, mixed>>>  $trebleRows
      * @return array{push: array<string, string>, pull: array<string, string>}
@@ -280,5 +229,34 @@ class BankHydrator
         ];
     }
 
+    protected function normalizePitch(string $pitch): string
+    {
+        $pitch = strtoupper(trim($pitch));
 
+        return preg_match('/^([A-G])([#B]?)(-?\d+)$/', $pitch, $m)
+            ? $m[1] . $m[2] . $m[3]
+            : '';
+    }
+
+    /**
+     * @return list<string>
+     */
+    protected function enharmonicVariants(string $pitch): array
+    {
+        if (! preg_match('/^([A-G])([#B])(-?\d+)$/', $pitch, $m)) {
+            return [];
+        }
+
+        [, $letter, $acc, $oct] = $m;
+        $alt = match ($acc === '#' ? "{$letter}#" : "{$letter}B") {
+            'C#', 'DB' => $acc === '#' ? 'DB' : 'C#',
+            'D#', 'EB' => $acc === '#' ? 'EB' : 'D#',
+            'F#', 'GB' => $acc === '#' ? 'GB' : 'F#',
+            'G#', 'AB' => $acc === '#' ? 'AB' : 'G#',
+            'A#', 'BB' => $acc === '#' ? 'BB' : 'A#',
+            default => null,
+        };
+
+        return $alt ? [$alt . $oct] : [];
+    }
 }
