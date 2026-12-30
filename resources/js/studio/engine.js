@@ -28,6 +28,7 @@ export function studioEngine(initial = {}) {
         ...bankState,
 
         theme: localStorage.getItem('studio-theme') || 'system',
+        rowStyle: localStorage.getItem('studio-row-style') || 'primes',
         abc: initial.abc ?? '',
         events: Array.isArray(initial.events) ? initial.events : [],
         bpm: Number(initial.bpm) || 120,
@@ -136,6 +137,13 @@ export function studioEngine(initial = {}) {
             this.theme = applyTheme(mode);
         },
 
+        setRowStyle(mode) {
+            const valid = ['superscript', 'chevrons', 'primes', 'bars', 'dots'];
+            this.rowStyle = valid.includes(mode) ? mode : 'primes';
+            localStorage.setItem('studio-row-style', this.rowStyle);
+            sheet?.scheduleRender(this.getRenderableAbc(), { force: true });
+        },
+
         rebuildKeyIndex() {
             keyIndex = buildKeyIndex(document);
         },
@@ -145,6 +153,98 @@ export function studioEngine(initial = {}) {
                 this.rebuildKeyIndex();
             }
             return resolveKeysForNote(note, keyIndex, document);
+        },
+
+        buildLiveButtonRowMaps() {
+            const pushPrimary = {};
+            const pullPrimary = {};
+            const pushFallback = {};
+            const pullFallback = {};
+
+            const buttons = document.querySelectorAll('.split-key[data-group="treble"][data-key]');
+
+            for (const btn of buttons) {
+                const rowMatch = String(btn.dataset.rank || '').match(/\d+/);
+                const rowNum = rowMatch ? Number(rowMatch[0]) : 0;
+                const index = Number(btn.dataset.index);
+                if (rowNum <= 0 || !Number.isFinite(index)) continue;
+
+                const code = `${index + 1}R${rowNum}`;
+                const topPitch = String(btn.dataset.top || '').trim().toUpperCase();
+                const bottomPitch = String(btn.dataset.bottom || '').trim().toUpperCase();
+                const isDefaultRow = rowNum <= 2;
+
+                if (topPitch) {
+                    const target = isDefaultRow ? pushPrimary : pushFallback;
+                    if (!target[topPitch]) target[topPitch] = code;
+                }
+                if (bottomPitch) {
+                    const target = isDefaultRow ? pullPrimary : pullFallback;
+                    if (!target[bottomPitch]) target[bottomPitch] = code;
+                }
+            }
+
+            return {
+                push: {
+                    ...pushFallback,
+                    ...(this.buttonRowMap || {}),
+                    ...pushPrimary,
+                },
+                pull: {
+                    ...pullFallback,
+                    ...(this.pullButtonRowMap || {}),
+                    ...pullPrimary,
+                },
+            };
+        },
+
+        buildBassChordDirectionMap() {
+            const map = {
+                A: 'pull',
+                D: 'pull',
+                E: 'push',
+                E7: 'push',
+            };
+
+            const buttons = Array.from(
+                document.querySelectorAll('.split-key[data-group="bass"][data-key]'),
+            );
+
+            const rankOrder = (btn) => {
+                const m = String(btn.dataset.rank || '').match(/\d+/);
+                return m ? Number(m[0]) : 99;
+            };
+
+            const primaryButtons = buttons.filter((btn) => rankOrder(btn) <= 2);
+            const secondaryButtons = buttons.filter((btn) => rankOrder(btn) > 2);
+
+            const ingest = (list) => {
+                for (const btn of list) {
+                    if (btn.dataset.empty === 'true') continue;
+                    const halves = btn.querySelectorAll('.split-key__half');
+                    const topLabel = String(btn.dataset.top || halves[0]?.textContent || '')
+                        .trim()
+                        .toUpperCase();
+                    const bottomLabel = String(btn.dataset.bottom || halves[1]?.textContent || '')
+                        .trim()
+                        .toUpperCase();
+
+                    for (const [label, dir] of [
+                        [topLabel, 'push'],
+                        [bottomLabel, 'pull'],
+                    ]) {
+                        if (!label || !/^[A-G][#B]?7?$/.test(label)) continue;
+                        if (!(label in map)) {
+                            map[label] = dir;
+                        }
+                    }
+                }
+            };
+
+            ingest(primaryButtons);
+            ingest(secondaryButtons);
+
+            return map;
         },
 
         getRenderableAbc() {
@@ -159,34 +259,18 @@ export function studioEngine(initial = {}) {
                 showPullButtons: Boolean(this.visibility.tabPullButtons),
                 mergedPushPull: Boolean(this.visibility.tabMergedPushPull),
                 pullButtonRowMap: maps.pull,
+                chordDirectionMap: this.buildBassChordDirectionMap(),
+                defaultDirection: this.bellowsDirection,
+                rowStyle: this.rowStyle,
             });
-        },
-
-
-        buildLiveButtonRowMaps() {
-            const push = { ...(this.buttonRowMap || {}) };
-            const pull = { ...(this.pullButtonRowMap || {}) };
-            const buttons = document.querySelectorAll('.split-key[data-group="treble"][data-key]');
-
-            for (const btn of buttons) {
-                const rowMatch = String(btn.dataset.rank || '').match(/\d+/);
-                const rowNum = rowMatch ? Number(rowMatch[0]) : 0;
-                const index = Number(btn.dataset.index);
-                if (rowNum <= 0 || !Number.isFinite(index)) continue;
-
-                const code = `${index + 1}R${rowNum}`;
-                const topPitch = String(btn.dataset.top || '').trim().toUpperCase();
-                const bottomPitch = String(btn.dataset.bottom || '').trim().toUpperCase();
-
-                if (topPitch && !push[topPitch]) push[topPitch] = code;
-                if (bottomPitch && !pull[bottomPitch]) pull[bottomPitch] = code;
-            }
-
-            return { push, pull };
         },
 
         renderSheet({ force = true } = {}) {
             sheet?.render(this.getRenderableAbc(), { force });
+        },
+
+        scheduleSheetRender(_abc = null, { force = true } = {}) {
+            sheet?.scheduleRender(this.getRenderableAbc(), { force });
         },
 
         sync(payload = {}) {

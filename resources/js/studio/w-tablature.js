@@ -24,6 +24,11 @@ const ENHARMONIC_MAP = {
     'A#': 'BB', BB: 'A#',
 };
 
+export const ROW_STYLE_SETS = {
+    superscript: ['', '²', '³', '⁴'],
+    primes: ['', '′', '″', '‴'],
+};
+
 function resolveButtonRow(buttonRowMap, pitch) {
     if (!buttonRowMap || !pitch) return null;
 
@@ -42,6 +47,34 @@ function resolveButtonRow(buttonRowMap, pitch) {
     return buttonRowMap[note] ?? null;
 }
 
+function formatButtonCodeAsRowTicks(code, rowStyle = 'primes') {
+    if (!code) return '*';
+    const match = String(code).trim().match(/^(\d+)R(\d+)$/i);
+    if (!match) return code;
+
+    const buttonNr = match[1];
+    const rowNum = Math.max(1, Number(match[2]));
+    const set = ROW_STYLE_SETS[rowStyle] ?? ROW_STYLE_SETS.primes;
+    const suffix = set[rowNum - 1] ?? `^${rowNum}`;
+    return `${buttonNr}${suffix}`;
+}
+
+function normalizeChordKey(raw) {
+    return String(raw ?? '').trim().toUpperCase();
+}
+
+function resolveChordDirection(chordSymbol, chordDirectionMap = {}, fallback = 'push') {
+    const key = normalizeChordKey(chordSymbol);
+    if (key && chordDirectionMap && Object.prototype.hasOwnProperty.call(chordDirectionMap, key)) {
+        return chordDirectionMap[key] === 'pull' ? 'pull' : 'push';
+    }
+    const rootMatch = key.match(/^([A-G][#B]?)/);
+    if (rootMatch && chordDirectionMap && Object.prototype.hasOwnProperty.call(chordDirectionMap, rootMatch[1])) {
+        return chordDirectionMap[rootMatch[1]] === 'pull' ? 'pull' : 'push';
+    }
+    return fallback === 'pull' ? 'pull' : 'push';
+}
+
 function parseKeyMap(abc) {
     const match = abc.match(/^K:\s*([A-G][#b]?)/m);
     return match ? { ...(KEY_ACCIDENTALS[match[1]] ?? {}) } : {};
@@ -50,17 +83,28 @@ function parseKeyMap(abc) {
 function tokenizeStaff(line, keyAcc) {
     const barAcc = { ...keyAcc };
     const tokens = [];
+    let pendingChord = null;
 
     const cleaned = line
-        .replace(/"[^"]*"/g, ' ')
+        .replace(/"([^"]*)"/g, (_m, chord) => {
+            pendingChord = chord;
+            return ' \u0000 ';
+        })
         .replace(/\[[A-Za-z]:[^\]]*\]/g, ' ')
-        .replace(/\(\d+(?::\d+)*\s*/g, ' ');
+        .replace(/\(\d+(?::\d+)*\s*/g, ' ')
+        .replace(/[()]/g, ' ');
 
-    const re = /(\|:{0,2}|:{1,2}\|?|\]\||([=^_]{1,2})?([A-Ga-g])([,']*)(?:\d*(?:\/\d*)?)?-?|z\d*(?:\/\d*)?)/g;
+    const re = /(\u0000|\|:{0,2}|:{1,2}\|?|\]\||([=^_]{1,2})?([A-Ga-g])([,']*)(?:\d*(?:\/\d*)?)?-?|z\d*(?:\/\d*)?)/g;
     let m;
 
     while ((m = re.exec(cleaned)) !== null) {
         const chunk = m[0];
+
+        if (chunk === '\u0000') {
+            tokens.push({ kind: 'chord', chord: pendingChord });
+            pendingChord = null;
+            continue;
+        }
 
         if (chunk.startsWith('|') || chunk.startsWith(':') || chunk.startsWith(']')) {
             Object.assign(barAcc, keyAcc);
@@ -117,7 +161,10 @@ export function applyWTablature(
         showPullButtons = false,
         mergedPushPull = false,
         pullButtonRowMap = {},
+        chordDirectionMap = {},
+        defaultDirection = 'push',
         preserveLyrics = true,
+        rowStyle = 'primes',
     } = {},
 ) {
     const keyAcc = parseKeyMap(abc);
@@ -125,6 +172,7 @@ export function applyWTablature(
     const out = [];
     let inHeader = true;
     let pendingLyrics = [];
+    let activeChordDir = defaultDirection === 'pull' ? 'pull' : 'push';
 
     const flushLyrics = () => {
         if (preserveLyrics && pendingLyrics.length > 0) {
@@ -154,19 +202,36 @@ export function applyWTablature(
         }
 
         const tokens = tokenizeStaff(line, keyAcc);
-        if (tokens.length === 0) {
+        const noteTokens = tokens.filter((t) => t.kind !== 'chord');
+        if (noteTokens.length === 0) {
             continue;
         }
 
         if (showNotes) {
-            out.push(`w: ${tokens.map((t) => (t.kind === 'rest' ? '*' : t.label)).join(' ')}`);
+            out.push(`w: ${noteTokens.map((t) => (t.kind === 'rest' ? '*' : t.label)).join(' ')}`);
         }
 
         if (mergedPushPull) {
             const mergedCodes = [];
             const pushMarks = [];
+            let hasAnyPush = false;
+            let pendingChord = null;
 
             for (const t of tokens) {
+                if (t.kind === 'chord') {
+                    pendingChord = t.chord;
+                    continue;
+                }
+
+                if (pendingChord) {
+                    activeChordDir = resolveChordDirection(
+                        pendingChord,
+                        chordDirectionMap,
+                        defaultDirection,
+                    );
+                    pendingChord = null;
+                }
+
                 if (t.kind === 'rest') {
                     mergedCodes.push('*');
                     pushMarks.push('*');
@@ -176,12 +241,27 @@ export function applyWTablature(
                 const pushCode = resolveButtonRow(buttonRowMap, t.pitch);
                 const pullCode = resolveButtonRow(pullButtonRowMap, t.pitch);
 
-                if (pushCode) {
-                    mergedCodes.push(pushCode);
+                const pickPush = () => {
+                    mergedCodes.push(formatButtonCodeAsRowTicks(pushCode, rowStyle));
                     pushMarks.push('——');
-                } else if (pullCode) {
-                    mergedCodes.push(pullCode);
+                    hasAnyPush = true;
+                };
+                const pickPull = () => {
+                    mergedCodes.push(formatButtonCodeAsRowTicks(pullCode, rowStyle));
                     pushMarks.push('*');
+                };
+
+                if (activeChordDir === 'pull') {
+                    if (pullCode) pickPull();
+                    else if (pushCode) pickPush();
+                    else {
+                        mergedCodes.push('*');
+                        pushMarks.push('*');
+                    }
+                } else if (pushCode) {
+                    pickPush();
+                } else if (pullCode) {
+                    pickPull();
                 } else {
                     mergedCodes.push('*');
                     pushMarks.push('*');
@@ -189,17 +269,23 @@ export function applyWTablature(
             }
 
             out.push(`w: ${mergedCodes.join(' ')}`);
-            out.push(`w: ${pushMarks.join(' ')}`);
+            if (hasAnyPush) {
+                out.push(`w: ${pushMarks.join(' ')}`);
+            }
         } else {
             if (showButtonRows) {
                 out.push(
-                    `w: ${tokens.map((t) => (t.kind === 'rest' ? '*' : (resolveButtonRow(buttonRowMap, t.pitch) ?? '*'))).join(' ')}`,
+                    `w: ${noteTokens
+                        .map((t) => (t.kind === 'rest' ? '*' : formatButtonCodeAsRowTicks(resolveButtonRow(buttonRowMap, t.pitch), rowStyle)))
+                        .join(' ')}`,
                 );
             }
 
             if (showPullButtons) {
                 out.push(
-                    `w: ${tokens.map((t) => (t.kind === 'rest' ? '*' : (resolveButtonRow(pullButtonRowMap, t.pitch) ?? '*'))).join(' ')}`,
+                    `w: ${noteTokens
+                        .map((t) => (t.kind === 'rest' ? '*' : formatButtonCodeAsRowTicks(resolveButtonRow(pullButtonRowMap, t.pitch), rowStyle)))
+                        .join(' ')}`,
                 );
             }
         }

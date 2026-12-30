@@ -10,47 +10,59 @@
         </label>
     @endforeach
 
-        <div class="studio-toolbar-group studio-tab-prefs" role="group" aria-label="Tablature w: preferences">
-            <button
-                type="button"
-                class="studio-btn studio-btn--toggle"
-                :class="{ 'is-active': visibility.tabNoteNames }"
-                :aria-pressed="visibility.tabNoteNames ? 'true' : 'false'"
-                @click="toggleVisibility('tabNoteNames')"
-            >
-                w: Notes
-            </button>
+    <div class="studio-toolbar-group studio-tab-prefs" role="group" aria-label="Tablature w: preferences">
+        <button
+            type="button"
+            class="studio-btn studio-btn--toggle"
+            :class="{ 'is-active': visibility.tabNoteNames }"
+            :aria-pressed="visibility.tabNoteNames ? 'true' : 'false'"
+            @click="toggleVisibility('tabNoteNames')"
+        >
+            w: Notes
+        </button>
 
-            <button
-                type="button"
-                class="studio-btn studio-btn--toggle"
-                :class="{ 'is-active': visibility.tabButtonRows }"
-                :aria-pressed="visibility.tabButtonRows ? 'true' : 'false'"
-                @click="toggleVisibility('tabButtonRows')"
-            >
-                w: Push
-            </button>
+        <button
+            type="button"
+            class="studio-btn studio-btn--toggle"
+            :class="{ 'is-active': visibility.tabButtonRows }"
+            :aria-pressed="visibility.tabButtonRows ? 'true' : 'false'"
+            @click="toggleVisibility('tabButtonRows')"
+        >
+            w: Buttons
+        </button>
 
-            <button
-                type="button"
-                class="studio-btn studio-btn--toggle"
-                :class="{ 'is-active': visibility.tabPullButtons }"
-                :aria-pressed="visibility.tabPullButtons ? 'true' : 'false'"
-                @click="toggleVisibility('tabPullButtons')"
-            >
-                w: Pull
-            </button>
+        <button
+            type="button"
+            class="studio-btn studio-btn--toggle"
+            :class="{ 'is-active': visibility.tabPullButtons }"
+            :aria-pressed="visibility.tabPullButtons ? 'true' : 'false'"
+            @click="toggleVisibility('tabPullButtons')"
+        >
+            w: Pull
+        </button>
 
-            <button
-                type="button"
-                class="studio-btn studio-btn--toggle"
-                :class="{ 'is-active': visibility.tabMergedPushPull }"
-                :aria-pressed="visibility.tabMergedPushPull ? 'true' : 'false'"
-                @click="toggleVisibility('tabMergedPushPull')"
+        <button
+            type="button"
+            class="studio-btn studio-btn--toggle"
+            :class="{ 'is-active': visibility.tabMergedPushPull }"
+            :aria-pressed="visibility.tabMergedPushPull ? 'true' : 'false'"
+            @click="toggleVisibility('tabMergedPushPull')"
+        >
+            w: Merged
+        </button>
+
+        <label class="studio-field">
+            <span>Rows</span>
+            <select
+                class="studio-select"
+                x-model="rowStyle"
+                @change="setRowStyle($event.currentTarget.value)"
             >
-                w: Merged
-            </button>
-        </div>
+                <option value="superscript">7 / 7² / 7³ / 7⁴</option>
+                <option value="primes">7 / 7′ / 7″ / 7‴</option>
+            </select>
+        </label>
+    </div>
 
     <div class="studio-toolbar-group" style="margin-left: auto;">
         <label class="studio-field">
