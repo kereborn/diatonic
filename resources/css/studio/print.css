@@ -1,0 +1,45 @@
+@layer components {
+    @media print {
+        .studio-topbar,
+        .studio-controls-bar,
+        .studio-menu-bar,
+        .studio-triptych,
+        .abc-editor-panel,
+        .no-print {
+            display: none !important;
+        }
+
+        .studio-shell {
+            padding: 0;
+            background-color: #ffffff;
+        }
+
+        .sheet-panel {
+            border: none;
+            padding: 0;
+            box-shadow: none;
+        }
+
+        .tab-cell.is-playing {
+            box-shadow: none;
+        }
+    }
+    @layer components {
+        @media print {
+            :root,
+            [data-theme="dark"],
+            [data-theme="system"] {
+                color-scheme: light;
+                --studio-bg: #ffffff;
+                --studio-surface: #ffffff;
+                --studio-text: #0f172a;
+                --studio-text-subtle: #475569;
+            }
+
+            .sheet-canvas svg {
+                filter: none !important;
+            }
+        }
+    }
+
+}

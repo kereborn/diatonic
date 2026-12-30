@@ -1,33 +1,41 @@
-<section class="topology-panel abc-editor-panel">
-    <div class="studio-toolbar">
-        <h2 class="topology-panel-title">ABC Source</h2>
-        <div class="studio-actions">
-            <label class="topology-field studio-inline-field">
-                Voice
-                <select wire:model.live="voiceMode" class="topology-select">
-                    <option value="both">Both</option>
-                    <option value="treble">Treble only</option>
-                    <option value="bass">Bass only</option>
-                </select>
-            </label>
-            <button type="button" wire:click="newAbc" class="studio-btn">New ABC</button>
-            <label class="studio-btn">
-                Import ABC
-                <input type="file" accept=".abc,.txt" class="sr-only" @change="importFile($event)" />
-            </label>
-            <button type="button" @click="exportMidi()" class="studio-btn">Export MIDI</button>
-            <button type="button" @click="printSheet()" class="studio-btn">Print Sheet + Tab</button>
-        </div>
+<section class="studio-panel abc-editor-panel no-print" x-show="visibility.abc" x-cloak>
+
+    <div class="abc-editor__toolbar">
+
+        <button type="button" class="studio-btn" wire:click="newAbc">New</button>
+
+        <label class="studio-btn">
+            <span>Import</span>
+            <input
+                type="file"
+                accept=".abc,.txt"
+                class="hidden"
+                @change="
+                    const file = $event.target.files?.[0];
+                    if (!file) return;
+                    file.text().then((text) => {
+                        $wire.set('abcSource', text);
+                        $event.target.value = '';
+                    });
+                "
+            >
+        </label>
+
+        <button type="button" class="studio-btn" @click="exportMidi()">MIDI</button>
+        <button type="button" class="studio-btn" @click="printSheet()">Print</button>
     </div>
 
+    <div class="studio-panel__title">ABC Editor</div>
+
+
     <textarea
+        class="abc-editor__textarea"
         wire:model.live.debounce.300ms="abcSource"
-        rows="6"
-        class="topology-select studio-json"
         spellcheck="false"
+        placeholder="X:1&#10;T:Tune&#10;M:4/4&#10;L:1/4&#10;K:C&#10;C D E F|"
     ></textarea>
 
     @error('abcSource')
-    <p class="studio-error">{{ $message }}</p>
+    <p class="abc-editor__error">{{ $message }}</p>
     @enderror
 </section>

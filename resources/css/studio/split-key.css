@@ -1,0 +1,203 @@
+@layer components {
+    .split-key {
+        --key-size: 4.75rem;
+        --ring-width: 8px;
+        --key-offset-y: 0px;
+        --split-divider-width: 4px;
+
+        --top-bg: #f59e0b;
+        --top-fg: #1c1917;
+        --top-border: #d97706;
+        --top-ring: rgba(245, 158, 11, 0.65);
+
+        --bottom-bg: #fde68a;
+        --bottom-fg: #292524;
+        --bottom-border: #f59e0b;
+        --bottom-ring: rgba(253, 230, 138, 0.75);
+
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        width: var(--key-size);
+        height: var(--key-size);
+        padding: 0;
+        border-radius: 9999px;
+        border: 4px solid var(--top-border);
+        overflow: hidden;
+        touch-action: none;
+        user-select: none;
+        -webkit-user-select: none;
+        transform: translateY(var(--key-offset-y));
+        box-shadow: 0 0 0 0 transparent;
+        transition: box-shadow 90ms ease, transform 90ms ease;
+        cursor: pointer;
+        background-color: var(--key-surface, #ffffff);
+    }
+
+    .split-key[data-group="bass"] {
+        --key-size: 5.25rem;
+        --ring-width: 9px;
+
+        --top-bg: #0d9488;
+        --top-fg: #f0fdfa;
+        --top-border: #0f766e;
+        --top-ring: rgba(13, 148, 136, 0.55);
+
+        --bottom-bg: #7c3aed;
+        --bottom-fg: #f5f3ff;
+        --bottom-border: #6d28d9;
+        --bottom-ring: rgba(124, 58, 237, 0.55);
+    }
+
+    .split-key--empty {
+        opacity: 0.22;
+        cursor: default;
+        pointer-events: none;
+        box-shadow: none;
+    }
+
+    .split-key__half {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex: 1 1 0;
+        min-width: 0;
+        min-height: 0;
+        font-size: 0.875rem;
+        font-weight: 700;
+        line-height: 1;
+        pointer-events: none;
+        box-sizing: border-box;
+        transition: background-color 90ms ease, color 90ms ease, opacity 90ms ease;
+    }
+
+    .split-key__half--top {
+        width: 100%;
+        background-color: color-mix(in srgb, var(--top-bg) 20%, transparent);
+        color: var(--key-inactive-fg, #1c1917);
+        border-bottom: var(--split-divider-width) solid color-mix(in srgb, var(--top-border) 85%, transparent);
+    }
+
+    .split-key__half--bottom {
+        width: 100%;
+        background-color: color-mix(in srgb, var(--bottom-bg) 20%, transparent);
+        color: var(--key-inactive-fg, #1c1917);
+    }
+
+    .split-key.is-push {
+        border-width: 4px;
+        border-color: var(--top-border);
+        box-shadow: 0 0 0 var(--ring-width) var(--top-ring);
+    }
+
+    .split-key.is-push .split-key__half--top {
+        background-color: var(--top-bg);
+        color: var(--top-fg);
+    }
+
+    .split-key.is-pull {
+        border-width: 4px;
+        border-color: var(--bottom-border);
+        box-shadow: 0 0 0 var(--ring-width) var(--bottom-ring);
+    }
+
+    .split-key.is-pull .split-key__half--bottom {
+        background-color: var(--bottom-bg);
+        color: var(--bottom-fg);
+    }
+
+    /* Vertical mode: exact 50/50 split with centered divider */
+    .split-key[data-orientation="vertical"] {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        grid-template-rows: minmax(0, 1fr);
+        gap: 0;
+        position: relative;
+    }
+
+    .split-key[data-orientation="vertical"] .split-key__half {
+        width: 100%;
+        height: 100%;
+        min-width: 0;
+        flex: none;
+        transform: none;
+        border: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    /* Pull (bottom value) on the left, Push (top value) on the right */
+    .split-key[data-orientation="vertical"] .split-key__half--bottom {
+        grid-column: 1;
+        grid-row: 1;
+        order: initial;
+    }
+
+    .split-key[data-orientation="vertical"] .split-key__half--top {
+        grid-column: 2;
+        grid-row: 1;
+        order: initial;
+    }
+
+    .split-key[data-orientation="vertical"]::after {
+        content: "";
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        left: 50%;
+        width: var(--split-divider-width);
+        transform: translateX(-50%);
+        background-color: color-mix(in srgb, var(--bottom-border) 85%, transparent);
+        pointer-events: none;
+        z-index: 1;
+    }
+
+    /* Vertical mode: bass bank mirrors each button (left = push/top, right = pull/bottom) */
+    .split-key[data-group="bass"][data-orientation="vertical"] .split-key__half--top {
+        grid-column: 1;
+        grid-row: 1;
+        order: initial;
+    }
+
+    .split-key[data-group="bass"][data-orientation="vertical"] .split-key__half--bottom {
+        grid-column: 2;
+        grid-row: 1;
+        order: initial;
+    }
+
+    /* Bass vertical: left = push (--top-*), right = pull (--bottom-*) */
+    .split-key[data-group="bass"][data-orientation="vertical"] .split-key__half--top {
+        grid-column: 1;
+        grid-row: 1;
+        order: initial;
+        background-color: color-mix(in srgb, var(--top-bg) 20%, transparent);
+        border-right: var(--split-divider-width) solid color-mix(in srgb, var(--top-border) 85%, transparent);
+        border-bottom: 0;
+    }
+
+    .split-key[data-group="bass"][data-orientation="vertical"] .split-key__half--bottom {
+        grid-column: 2;
+        grid-row: 1;
+        order: initial;
+        background-color: color-mix(in srgb, var(--bottom-bg) 20%, transparent);
+        border-right: 0;
+        border-bottom: 0;
+    }
+
+    .split-key[data-group="bass"][data-orientation="vertical"].is-push .split-key__half--top {
+        background-color: var(--top-bg);
+        color: var(--top-fg);
+    }
+
+    .split-key[data-group="bass"][data-orientation="vertical"].is-pull .split-key__half--bottom {
+        background-color: var(--bottom-bg);
+        color: var(--bottom-fg);
+    }
+
+    .split-key[data-group="bass"][data-orientation="vertical"]::after {
+        background-color: color-mix(in srgb, var(--top-border) 85%, transparent);
+    }
+
+
+}

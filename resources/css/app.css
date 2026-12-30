@@ -1,12 +1,9 @@
 @import "tailwindcss";
-
-@import "./base.css";
-@import "./layout.css";
-
-@import "./accordion/buttons.css";
-@import "./accordion/treble-bank.css";
-
-@import "./button-bank.css";
-@import "./studio.css";
-@import "./print.css";
-@import "./menu.css";
+@import "./studio/bpm.css";
+@import "./studio/tokens.css";
+@import "./studio/split-key.css";
+@import "./studio/workspace.css";
+@import "./studio/banks.css";
+@import "./studio/editor.css";
+@import "./studio/sheet.css";
+@import "./studio/print.css";

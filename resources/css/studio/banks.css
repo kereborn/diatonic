@@ -1,0 +1,143 @@
+@layer components {
+    .bank-scroll {
+        width: 100%;
+        min-width: 0;
+        overflow: auto;
+        padding: calc(var(--ring-width, 9px) + 0.75rem);
+        box-sizing: border-box;
+    }
+
+    .squeezebox-bellows {
+        position: relative;
+        padding: 0.75rem;
+        border-radius: 0.625rem;
+        border: 1px solid var(--studio-border, #334155);
+        background:
+            repeating-linear-gradient(
+                to bottom,
+                rgba(148, 163, 184, 0.14) 0px,
+                rgba(148, 163, 184, 0.14) 5px,
+                rgba(15, 23, 42, 0.45) 5px,
+                rgba(15, 23, 42, 0.45) 12px
+            );
+        box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.04);
+    }
+
+    .bank-grid--treble {
+        display: flex;
+        flex-direction: row-reverse;
+        align-items: flex-start;
+        gap: 0.85rem;
+        width: max-content;
+    }
+
+    .bank-rank {
+        --key-size: var(--button-size, 3rem);
+        --rank-stagger-units: 0;
+        --key-gap: 0.65rem;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: var(--key-gap);
+        padding-top: calc(var(--rank-stagger-units) * (var(--key-size) + var(--key-gap)));
+    }
+
+    .bank-rank[data-rank="row1"] { --rank-stagger-units: 0; }
+    .bank-rank[data-rank="row2"] { --rank-stagger-units: 0.5; }
+    .bank-rank[data-rank="row3"] { --rank-stagger-units: 1; }
+    .bank-rank[data-rank="row4"] { --rank-stagger-units: 1.5; }
+
+    .bank-grid--treble.is-mirrored-y {
+        flex-direction: row-reverse;
+    }
+
+    .bank-grid--treble.is-mirrored-y .bank-rank {
+        flex-direction: column-reverse;
+    }
+}
+
+/* Unlayered overrides: equal key geometry across both banks, zero bass overlap */
+.squeezebox-bellows {
+    --bank-key-size: var(--button-size, 3rem);
+    --bank-key-gap: 0.5rem;
+}
+
+.squeezebox-bellows .bank-grid--treble {
+    --key-size: var(--bank-key-size);
+    --key-gap: var(--bank-key-gap);
+    gap: var(--bank-key-gap);
+}
+
+.squeezebox-bellows .bank-grid--treble .bank-rank {
+    --key-size: var(--bank-key-size);
+    --key-gap: var(--bank-key-gap);
+    gap: var(--bank-key-gap);
+}
+
+.squeezebox-bellows .bank-grid--bass {
+    --key-size: var(--bank-key-size);
+    --key-gap: var(--bank-key-gap);
+    --bass-hex-stagger: calc((var(--bank-key-size) + var(--bank-key-gap)) * 0.5);
+
+    display: flex;
+    flex-direction: row-reverse;
+    flex-wrap: nowrap;
+    align-items: flex-start;
+    gap: var(--bank-key-gap);
+    width: max-content;
+    min-width: max-content;
+}
+
+.squeezebox-bellows .bank-grid--bass > .bass-col {
+    display: flex;
+    flex-direction: column;
+    flex-wrap: nowrap;
+    flex: 0 0 var(--bank-key-size);
+    gap: var(--bank-key-gap);
+    width: var(--bank-key-size);
+    min-width: var(--bank-key-size);
+    max-width: var(--bank-key-size);
+}
+
+.squeezebox-bellows .bank-grid--bass.is-mirrored-y {
+    flex-direction: row;
+}
+
+.squeezebox-bellows .bank-grid--bass.is-mirrored-y > .bass-col {
+    flex-direction: column-reverse;
+}
+
+.squeezebox-bellows .bank-grid--bass[data-bass-shape="hex"] {
+    padding-bottom: var(--bass-hex-stagger);
+}
+
+.squeezebox-bellows .bank-grid--bass[data-bass-shape="hex"] > .bass-col:nth-child(even) {
+    transform: translateY(var(--bass-hex-stagger));
+}
+
+.squeezebox-bellows .split-key,
+.squeezebox-bellows .split-key--bass {
+    flex: 0 0 var(--bank-key-size);
+    width: var(--bank-key-size);
+    height: var(--bank-key-size);
+    min-width: var(--bank-key-size);
+    min-height: var(--bank-key-size);
+    max-width: var(--bank-key-size);
+    max-height: var(--bank-key-size);
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    overflow: hidden;
+}
+
+.squeezebox-bellows .split-key__half {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 0.2rem;
+    font-size: clamp(0.625rem, calc(var(--bank-key-size) * 0.22), 0.875rem);
+    font-weight: 600;
+    line-height: 1;
+    letter-spacing: -0.02em;
+    white-space: nowrap;
+}
