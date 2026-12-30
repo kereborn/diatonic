@@ -6,5 +6,7 @@ use App\Livewire\Chords;
 
 Route::view('/', 'welcome')->name('home');
 
-Route::get('/studio', Studio::class)->name('studio');
-Route::get('/chords', Chords::class)->name('chords');
+// routes/web.php
+Route::livewire('/studio', \App\Livewire\Studio::class)->name('studio');
+Route::livewire('/chords', \App\Livewire\Chords::class)->name('chords');
+Route::livewire('/config', \App\Livewire\Config::class)->name('config');

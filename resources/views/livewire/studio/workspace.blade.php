@@ -9,14 +9,14 @@
 <div
     class="studio-shell"
     x-data="studioEngine({
-        abc: @js($abcSource),
-        events: @js($tablatureEvents),
-        bpm: @js($bpm),
-        bellowsDirection: @js($bellowsDirection),
-        buttonRowMap: @js($tabButtonRowMap ?? []),
-        pullButtonRowMap: @js($tabPullButtonRowMap ?? []),
-
-
+        abc: @js($abc ?? ''),
+        events: @js($events ?? []),
+        bpm: @js($bpm ?? 120),
+        bellowsDirection: @js($bellowsDirection ?? 'pull'),
+        buttonRowMap: @js($buttonRowMap ?? []),
+        pullButtonRowMap: @js($pullButtonRowMap ?? []),
+        savedConfig: @js($savedConfig ?? []),
+        mode: @js($mode ?? 'studio'),
     })"
     x-init="
         $watch('$wire.abcSource', (val) => sync({ abc: val, events: $wire.tablatureEvents, bpm: $wire.bpm }));

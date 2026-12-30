@@ -1,5 +1,6 @@
 <div
     class="studio-shell studio-shell--chords"
+    :data-key-orientation="keyOrientation"
     x-data="studioEngine({
         abc: @js($abc ?? ''),
         events: @js($events ?? []),
@@ -7,7 +8,8 @@
         bellowsDirection: @js($bellowsDirection ?? 'pull'),
         buttonRowMap: @js($buttonRowMap ?? []),
         pullButtonRowMap: @js($pullButtonRowMap ?? []),
-        mode: 'chords',
+        savedConfig: @js($savedConfig ?? []),
+        mode: @js($mode ?? 'studio'),
     })"
 >
     <div class="studio-toolbar-group studio-chord-bar no-print">

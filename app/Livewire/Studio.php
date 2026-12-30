@@ -9,6 +9,7 @@ use App\Services\Studio\TuningPitchMapBuilder;
 use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
+use Illuminate\Support\Facades\Session;
 
 #[Layout('components.layouts.app')]
 class Studio extends Component
@@ -199,5 +200,34 @@ class Studio extends Component
         return view('livewire.studio.workspace', [
             'tunings' => $tunings,
         ]);
+    }
+
+    public function saveConfig(array $settings): void
+    {
+        $current = Session::get('studio.config', []);
+
+        $next = array_merge(is_array($current) ? $current : [], array_filter([
+            'theme' => isset($settings['theme']) && in_array($settings['theme'], ['system', 'light', 'dark'], true)
+                ? $settings['theme']
+                : null,
+            'rowStyle' => isset($settings['rowStyle']) && in_array($settings['rowStyle'], ['primes', 'superscript', 'chevrons', 'bars', 'dots'], true)
+                ? $settings['rowStyle']
+                : null,
+            'keyOrientation' => isset($settings['keyOrientation']) && in_array($settings['keyOrientation'], ['horizontal', 'vertical'], true)
+                ? $settings['keyOrientation']
+                : null,
+            'tuning' => isset($settings['tuning']) && is_string($settings['tuning']) && $settings['tuning'] !== ''
+                ? $settings['tuning']
+                : null,
+        ], static fn ($value) => $value !== null));
+
+        Session::put('studio.config', $next);
+    }
+
+    protected function studioConfig(): array
+    {
+        $saved = Session::get('studio.config', []);
+
+        return is_array($saved) ? $saved : [];
     }
 }

@@ -20,6 +20,13 @@ const ABC_EDITOR_SELECTOR =
 export function studioEngine(initial = {}) {
     const player = attachGlobalPlayer();
     const bankState = createSplitKeyBankState(player);
+    const savedConfig = initial.savedConfig ?? {};
+
+    const initialTheme = savedConfig.theme || localStorage.getItem('studio-theme') || 'system';
+    const initialRowStyle = savedConfig.rowStyle || localStorage.getItem('studio-row-style') || 'primes';
+    const initialKeyOrientation = savedConfig.keyOrientation || localStorage.getItem('studio-key-orientation') || 'horizontal';
+    const initialTuning = savedConfig.tuning || localStorage.getItem('studio-tuning') || 'gc-mp-koen';
+    // const localTheme = localStorage.getItem('studio-theme');
 
     let keyIndex = { byId: new Map(), byPitch: new Map() };
     let unbindLivewire = null;
@@ -81,6 +88,9 @@ export function studioEngine(initial = {}) {
             this.initBank();
             this.setTheme(this.theme);
             this.rebuildKeyIndex();
+            this.setTheme(this.theme);
+            emitStudioEvent('studio-key-orientation', { orientation: this.keyOrientation });
+
 
             sheet = createSheetController(() => this.$refs?.sheetCanvas, {
                 getEvents: () => this.events,
@@ -171,15 +181,47 @@ export function studioEngine(initial = {}) {
             }
         },
 
+        setKeyOrientation(mode) {
+            this.keyOrientation = mode === 'vertical' ? 'vertical' : 'horizontal';
+            this.persistConfig({ keyOrientation: this.keyOrientation });
+            emitStudioEvent('studio-key-orientation', { orientation: this.keyOrientation });
+        },
+
+        persistConfig(partial = {}) {
+            const payload = {
+                theme: this.theme,
+                rowStyle: this.rowStyle,
+                keyOrientation: this.keyOrientation,
+                tuning: this.tuning,
+                ...partial,
+            };
+
+            localStorage.setItem('studio-theme', payload.theme);
+            localStorage.setItem('studio-row-style', payload.rowStyle);
+            localStorage.setItem('studio-key-orientation', payload.keyOrientation);
+            localStorage.setItem('studio-tuning', payload.tuning);
+
+            if (this.mode === 'config' && this.$wire && typeof this.$wire.saveConfig === 'function') {
+                this.$wire.saveConfig(payload);
+            }
+        },
+
         setTheme(mode) {
             this.theme = applyTheme(mode);
+            this.persistConfig({ theme: this.theme });
         },
 
         setRowStyle(mode) {
             const valid = ['superscript', 'chevrons', 'primes', 'bars', 'dots'];
             this.rowStyle = valid.includes(mode) ? mode : 'primes';
-            localStorage.setItem('studio-row-style', this.rowStyle);
+            this.persistConfig({ rowStyle: this.rowStyle });
             sheet?.scheduleRender(this.getRenderableAbc(), { force: true });
+        },
+
+        setTuning(nextTuning) {
+            this.tuning = String(nextTuning || 'gc-mp-koen');
+            this.persistConfig({ tuning: this.tuning });
+            this.sync({ tuning: this.tuning });
         },
 
         rebuildKeyIndex() {
@@ -643,11 +685,6 @@ export function studioEngine(initial = {}) {
 
         printSheet() {
             window.print();
-        },
-
-        setKeyOrientation(mode) {
-            this.keyOrientation = mode === 'vertical' ? 'vertical' : 'horizontal';
-            emitStudioEvent('studio-key-orientation', { orientation: this.keyOrientation });
         },
     };
 }
