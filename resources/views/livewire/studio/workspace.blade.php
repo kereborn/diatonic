@@ -208,4 +208,12 @@
             </div>
         </section>
     </div>
+
+    <div
+        class="studio-seek-strip"
+        x-show="visibility.seekStaff"
+        wire:ignore
+    >
+        <div id="seek-staff-canvas" x-ref="seekCanvas" class="studio-seek-strip__canvas"></div>
+    </div>
 </div>
