@@ -470,4 +470,17 @@
         fill: #ef4444;
     }
 
+    .studio-sheet-canvas svg .abcjs-note,
+    .studio-sheet-canvas svg [class*="abcjs-n"] {
+        cursor: pointer;
+    }
+
+    .studio-sheet-canvas svg .is-active-note path,
+    .studio-sheet-canvas svg .is-active-note ellipse,
+    .studio-sheet-canvas svg .studio-sheet-active path,
+    .studio-sheet-canvas svg .studio-sheet-active ellipse {
+        fill: #ef4444;
+    }
+
+
 }

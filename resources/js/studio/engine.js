@@ -55,7 +55,11 @@ export function studioEngine(initial = {}) {
             this.setTheme(this.theme);
             this.rebuildKeyIndex();
 
-            sheet = createSheetController(() => this.$refs?.sheetCanvas);
+            sheet = createSheetController(() => this.$refs?.sheetCanvas, {
+                getEvents: () => this.events,
+                onNoteClick: (index) => this.jumpToEvent(index),
+            });
+
             scheduler = createScheduler({
                 getBpm: () => this.bpm,
                 onEvent: ({ index, ev, gateMs }) => {
@@ -266,7 +270,10 @@ export function studioEngine(initial = {}) {
                 }
             }
 
-            this.$nextTick(() => this.rebuildKeyIndex());
+            this.$nextTick(() => {
+                this.rebuildKeyIndex();
+                sheet?.reindex();
+            });
             emitStudioEvent('studio-engine-sync', {
                 abc: this.abc,
                 events: this.events,
@@ -336,6 +343,7 @@ export function studioEngine(initial = {}) {
             this.isPlaying = true;
             this.isPaused = false;
             scheduler?.start(this.events, idx);
+            sheet?.highlight(idx);
             this.syncSeekHighlight();
         },
 
