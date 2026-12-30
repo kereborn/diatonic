@@ -15,6 +15,14 @@ export function studioEngine(initial = {}) {
     let unbindLivewire = null;
     let scheduler = null;
     let sheet = null;
+    let loopTimer = null;
+
+    function clearLoopTimer() {
+        if (loopTimer !== null) {
+            window.clearTimeout(loopTimer);
+            loopTimer = null;
+        }
+    }
 
     return {
         ...bankState,
@@ -33,6 +41,10 @@ export function studioEngine(initial = {}) {
         isPlaying: false,
         isPaused: false,
         activeIndex: -1,
+
+        loopEnabled: false,
+        loopStart: null,
+        loopEnd: null,
 
         visibility: {
             treble: true,
@@ -53,12 +65,19 @@ export function studioEngine(initial = {}) {
 
             sheet = createSheetController(() => this.$refs?.sheetCanvas, {
                 getEvents: () => this.events,
-                onNoteClick: (index) => this.jumpToEvent(index),
+                onNoteClick: (index, _abcElem, mouseEvent) => {
+                    if (mouseEvent?.shiftKey) {
+                        this.setLoopPoint(index);
+                        return;
+                    }
+                    this.jumpToEvent(index);
+                },
             });
 
             scheduler = createScheduler({
                 getBpm: () => this.bpm,
                 onEvent: ({ index, ev, gateMs }) => {
+                    clearLoopTimer();
                     this.activeIndex = index;
                     const { highlights, voiceSpecs } = resolveEventPayload(
                         ev,
@@ -68,6 +87,21 @@ export function studioEngine(initial = {}) {
                     sheet.highlight(index);
                     this.setPlaybackHighlights(highlights);
                     this.setPlaybackVoices(voiceSpecs, gateMs);
+
+                    if (
+                        this.loopEnabled
+                        && this.loopStart !== null
+                        && this.loopEnd !== null
+                        && index >= this.loopEnd
+                    ) {
+                        loopTimer = window.setTimeout(() => {
+                            loopTimer = null;
+                            if (this.isPlaying && this.loopEnabled) {
+                                scheduler?.start(this.events, this.loopStart);
+                                sheet?.highlight(this.loopStart);
+                            }
+                        }, Math.max(0, gateMs));
+                    }
                 },
                 onStop: () => this.stop(),
             });
@@ -75,6 +109,7 @@ export function studioEngine(initial = {}) {
             this.$nextTick(() => {
                 this.rebuildKeyIndex();
                 sheet.render(this.getRenderableAbc(), { force: true });
+                sheet.highlightLoop(this.loopStart, this.loopEnd);
                 this.emitVisibility();
             });
 
@@ -88,6 +123,7 @@ export function studioEngine(initial = {}) {
         },
 
         destroy() {
+            clearLoopTimer();
             this.stop();
             this.destroyBank();
             sheet?.destroy();
@@ -219,13 +255,73 @@ export function studioEngine(initial = {}) {
             return resolveEventBeats(ev);
         },
 
+        setLoopPoint(index) {
+            const idx = Number(index);
+            if (!Number.isInteger(idx) || idx < 0 || idx >= this.events.length) {
+                return;
+            }
+
+            if (this.loopStart === null || (this.loopStart !== null && this.loopEnd !== null)) {
+                this.loopStart = idx;
+                this.loopEnd = null;
+                this.loopEnabled = false;
+            } else {
+                this.loopEnd = idx;
+                if (this.loopEnd < this.loopStart) {
+                    [this.loopStart, this.loopEnd] = [this.loopEnd, this.loopStart];
+                }
+                this.loopEnabled = true;
+            }
+
+            sheet?.highlightLoop(this.loopStart, this.loopEnd);
+            emitStudioEvent('studio-loop-change', {
+                enabled: this.loopEnabled,
+                start: this.loopStart,
+                end: this.loopEnd,
+            });
+        },
+
+        toggleLoop() {
+            if (this.loopStart === null || this.loopEnd === null) {
+                return;
+            }
+            this.loopEnabled = !this.loopEnabled;
+            emitStudioEvent('studio-loop-change', {
+                enabled: this.loopEnabled,
+                start: this.loopStart,
+                end: this.loopEnd,
+            });
+        },
+
+        clearLoop() {
+            clearLoopTimer();
+            this.loopEnabled = false;
+            this.loopStart = null;
+            this.loopEnd = null;
+            sheet?.highlightLoop(null, null);
+            emitStudioEvent('studio-loop-change', {
+                enabled: false,
+                start: null,
+                end: null,
+            });
+        },
+
         play() {
             if (this.events.length === 0 || (this.isPlaying && !this.isPaused)) {
                 return;
             }
-            const startIdx = this.activeIndex >= 0 && this.activeIndex < this.events.length
+            clearLoopTimer();
+            let startIdx = this.activeIndex >= 0 && this.activeIndex < this.events.length
                 ? this.activeIndex
                 : 0;
+            if (
+                this.loopEnabled
+                && this.loopStart !== null
+                && this.loopEnd !== null
+                && (startIdx < this.loopStart || startIdx > this.loopEnd)
+            ) {
+                startIdx = this.loopStart;
+            }
             this.rebuildKeyIndex();
             this.isPlaying = true;
             this.isPaused = false;
@@ -236,6 +332,7 @@ export function studioEngine(initial = {}) {
             if (!this.isPlaying) {
                 return;
             }
+            clearLoopTimer();
             scheduler?.stop();
             this.isPaused = true;
             this.isPlaying = false;
@@ -245,6 +342,7 @@ export function studioEngine(initial = {}) {
         },
 
         stop() {
+            clearLoopTimer();
             scheduler?.stop();
             this.isPlaying = false;
             this.isPaused = false;
@@ -260,6 +358,7 @@ export function studioEngine(initial = {}) {
             if (!Number.isInteger(idx) || idx < 0 || idx >= this.events.length) {
                 return;
             }
+            clearLoopTimer();
             this.activeIndex = idx;
             this.rebuildKeyIndex();
             this.isPlaying = true;

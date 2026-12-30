@@ -1,5 +1,9 @@
 import abcjs from 'abcjs';
 
+const TONE_LOOP_RANGE = '#3b82f6'; // blue
+const TONE_LOOP_BOUND = '#f59e0b'; // amber/orange
+const TONE_ACTIVE = '#ef4444';     // red
+
 function isNoteElement(el) {
     if (!el || !el.classList) return false;
     return el.classList.contains('abcjs-note')
@@ -53,6 +57,23 @@ function resolveEventIndexFromAbcElem(abcElem, events = [], noteElements = [], t
     return -1;
 }
 
+function setElementTone(el, tone) {
+    if (!el) return;
+    const targets = el.matches?.('path, ellipse, circle, rect, polygon')
+        ? [el, ...el.querySelectorAll('path, ellipse, circle, rect, polygon')]
+        : [...el.querySelectorAll('path, ellipse, circle, rect, polygon')];
+
+    for (const node of targets) {
+        if (!tone) {
+            node.style.removeProperty('fill');
+            node.style.removeProperty('stroke');
+        } else {
+            node.style.setProperty('fill', tone, 'important');
+            node.style.setProperty('stroke', tone, 'important');
+        }
+    }
+}
+
 export function createSheetController(getContainer, options = {}) {
     let lastAbc = '';
     let visualObjs = [];
@@ -60,6 +81,25 @@ export function createSheetController(getContainer, options = {}) {
     let scheduledFrame = null;
     let onNoteClick = typeof options.onNoteClick === 'function' ? options.onNoteClick : null;
     let getEvents = typeof options.getEvents === 'function' ? options.getEvents : () => [];
+    let loopRange = { start: null, end: null };
+
+    function applyTones() {
+        noteElements.forEach((el) => {
+            const isActive = el.classList.contains('is-active-note');
+            const isBound = el.classList.contains('is-loop-start') || el.classList.contains('is-loop-end');
+            const isInLoop = el.classList.contains('is-in-loop');
+
+            if (isActive) {
+                setElementTone(el, TONE_ACTIVE);
+            } else if (isBound) {
+                setElementTone(el, TONE_LOOP_BOUND);
+            } else if (isInLoop) {
+                setElementTone(el, TONE_LOOP_RANGE);
+            } else {
+                setElementTone(el, null);
+            }
+        });
+    }
 
     function clearHighlight() {
         const container = getContainer?.();
@@ -67,6 +107,7 @@ export function createSheetController(getContainer, options = {}) {
         container.querySelectorAll('.is-active-note, .studio-sheet-active').forEach((el) => {
             el.classList.remove('is-active-note', 'studio-sheet-active');
         });
+        applyTones();
     }
 
     function highlight(index) {
@@ -77,15 +118,39 @@ export function createSheetController(getContainer, options = {}) {
         if (!container) return;
 
         const stamped = container.querySelector(`[data-event-index="${index}"]`);
-        if (stamped) {
-            stamped.classList.add('is-active-note', 'studio-sheet-active');
-            return;
+        const target = stamped || noteElements[index];
+        if (target) {
+            target.classList.add('is-active-note', 'studio-sheet-active');
+        }
+        applyTones();
+    }
+
+    function highlightLoop(start, end) {
+        loopRange = {
+            start: Number.isInteger(start) ? start : null,
+            end: Number.isInteger(end) ? end : null,
+        };
+
+        const container = getContainer?.();
+        if (!container) return;
+
+        container.querySelectorAll('.is-loop-start, .is-loop-end, .is-in-loop').forEach((el) => {
+            el.classList.remove('is-loop-start', 'is-loop-end', 'is-in-loop');
+        });
+
+        if (loopRange.start !== null) {
+            noteElements.forEach((el) => {
+                const idx = Number(el.dataset.eventIndex);
+                if (!Number.isInteger(idx)) return;
+                if (idx === loopRange.start) el.classList.add('is-loop-start');
+                if (loopRange.end !== null) {
+                    if (idx === loopRange.end) el.classList.add('is-loop-end');
+                    if (idx >= loopRange.start && idx <= loopRange.end) el.classList.add('is-in-loop');
+                }
+            });
         }
 
-        const fallback = noteElements[index];
-        if (fallback) {
-            fallback.classList.add('is-active-note', 'studio-sheet-active');
-        }
+        applyTones();
     }
 
     function reindex() {
@@ -114,6 +179,8 @@ export function createSheetController(getContainer, options = {}) {
                 }
             });
         });
+
+        highlightLoop(loopRange.start, loopRange.end);
     }
 
     function render(abc, { force = false } = {}) {
@@ -138,6 +205,7 @@ export function createSheetController(getContainer, options = {}) {
         visualObjs = abcjs.renderAbc(container, normalized, {
             responsive: 'resize',
             add_classes: true,
+            selectionColor: null,
             clickListener: (abcElem, _tuneNumber, _classes, _analysis, _drag, mouseEvent) => {
                 const events = getEvents() || [];
                 const targetEl = mouseEvent?.target?.closest?.('.abcjs-note, [class*="abcjs-n"]')
@@ -184,12 +252,14 @@ export function createSheetController(getContainer, options = {}) {
         lastAbc = '';
         visualObjs = [];
         noteElements = [];
+        loopRange = { start: null, end: null };
     }
 
     return {
         render,
         scheduleRender,
         highlight,
+        highlightLoop,
         clearHighlight,
         reindex,
         setCallbacks,

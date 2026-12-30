@@ -456,17 +456,67 @@
         background: var(--studio-surface, #0f141c);
     }
 
-    .studio-sheet-canvas svg .abcjs-note,
-    .studio-sheet-canvas svg [class*="abcjs-n"] {
+    svg .abcjs-note,
+    svg [class*="abcjs-n"] {
         cursor: pointer;
     }
 
-    .studio-sheet-canvas svg .is-active-note path,
-    .studio-sheet-canvas svg .is-active-note ellipse,
-    .studio-sheet-canvas svg .studio-sheet-active path,
-    .studio-sheet-canvas svg .studio-sheet-active ellipse {
-        fill: #ef4444;
+    svg .is-in-loop,
+    svg .is-in-loop :is(path, ellipse, circle, rect, polygon) {
+        fill: #3b82f6 !important;
+        stroke: #3b82f6 !important;
     }
 
+    svg :is(.is-loop-start, .is-loop-end),
+    svg :is(.is-loop-start, .is-loop-end) :is(path, ellipse, circle, rect, polygon) {
+        fill: #f59e0b !important;
+        stroke: #f59e0b !important;
+    }
+
+    svg :is(.is-active-note, .studio-sheet-active),
+    svg :is(.is-active-note, .studio-sheet-active) :is(path, ellipse, circle, rect, polygon) {
+        fill: #ef4444 !important;
+        stroke: #ef4444 !important;
+    }
+
+    #sheet-canvas svg .is-in-loop :is(path, ellipse, circle, rect, polygon),
+    .studio-sheet-canvas svg .is-in-loop :is(path, ellipse, circle, rect, polygon),
+    [x-ref="sheetCanvas"] svg .is-in-loop :is(path, ellipse, circle, rect, polygon) {
+        fill: #3b82f6 !important;
+        stroke: #3b82f6 !important;
+    }
+
+    #sheet-canvas svg :is(.is-loop-start, .is-loop-end) :is(path, ellipse, circle, rect, polygon),
+    .studio-sheet-canvas svg :is(.is-loop-start, .is-loop-end) :is(path, ellipse, circle, rect, polygon) {
+        fill: #f59e0b !important;
+        stroke: #f59e0b !important;
+    }
+
+    #sheet-canvas svg :is(.is-active-note, .studio-sheet-active) :is(path, ellipse, circle, rect, polygon),
+    .studio-sheet-canvas svg :is(.is-active-note, .studio-sheet-active) :is(path, ellipse, circle, rect, polygon) {
+        fill: #ef4444 !important;
+        stroke: #ef4444 !important;
+    }
+
+    /* Loop range (blue) */
+    svg .is-in-loop,
+    svg .is-in-loop :is(path, ellipse, circle, rect, polygon) {
+        fill: #3b82f6 !important;
+        stroke: #3b82f6 !important;
+    }
+
+    /* Loop start / end (amber/orange) */
+    svg :is(.is-loop-start, .is-loop-end),
+    svg :is(.is-loop-start, .is-loop-end) :is(path, ellipse, circle, rect, polygon) {
+        fill: #f59e0b !important;
+        stroke: #f59e0b !important;
+    }
+
+    /* Active playing note (red) — placed last so it overrides loop colors */
+    svg :is(.is-active-note, .studio-sheet-active),
+    svg :is(.is-active-note, .studio-sheet-active) :is(path, ellipse, circle, rect, polygon) {
+        fill: #ef4444 !important;
+        stroke: #ef4444 !important;
+    }
 
 }
