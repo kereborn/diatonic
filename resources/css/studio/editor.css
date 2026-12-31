@@ -1,15 +1,11 @@
+/* resources/css/studio/editor.css */
 @layer components {
-    .abc-editor__toolbar {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        gap: 0.5rem;
-    }
-
     .abc-editor__textarea {
         width: 100%;
+        min-width: 0;
         min-height: 16rem;
         padding: 0.75rem;
+        box-sizing: border-box;
         font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
         font-size: 0.8125rem;
         line-height: 1.5;

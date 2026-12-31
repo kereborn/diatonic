@@ -1,111 +1,167 @@
+/* resources/css/studio/tokens.css */
+:root {
+    /* Primitive palette — single source of truth */
+    --c-white: #ffffff;
+    --c-slate-50: #f8fafc;
+    --c-slate-100: #f1f5f9;
+    --c-slate-200: #e2e8f0;
+    --c-slate-300: #cbd5e1;
+    --c-slate-400: #94a3b8;
+    --c-slate-600: #475569;
+    --c-slate-700: #334155;
+    --c-slate-800: #1e293b;
+    --c-slate-900: #0f172a;
+    --c-slate-950: #020617;
+
+    --c-stone-800: #292524;
+    --c-stone-900: #1c1917;
+
+    --c-amber-50: #fffbeb;
+    --c-amber-200: #fde68a;
+    --c-amber-500: #f59e0b;
+    --c-amber-600: #d97706;
+    --c-amber-700: #b45309;
+
+    --c-violet-50: #f5f3ff;
+    --c-violet-400: #a78bfa;
+    --c-violet-600: #7c3aed;
+    --c-violet-700: #6d28d9;
+
+    --c-teal-50: #f0fdfa;
+    --c-teal-600: #0d9488;
+    --c-teal-700: #0f766e;
+
+    --c-red-400: #f87171;
+    --c-red-600: #dc2626;
+
+    /* Shared sizing */
+    --button-size: 3rem;
+    --button-padding: 0.375rem 0.75rem;
+
+    /* Component accents (theme-invariant) */
+    --bpm-accent: var(--c-amber-500);
+    --bpm-accent-strong: var(--c-amber-600);
+    --bpm-accent-soft: var(--c-amber-200);
+    --bpm-ring: color-mix(in srgb, var(--c-amber-500) 35%, transparent);
+
+    --treble-push-bg: var(--c-amber-500);
+    --treble-push-fg: var(--c-stone-900);
+    --treble-push-border: var(--c-amber-600);
+    --treble-push-ring: color-mix(in srgb, var(--c-amber-500) 65%, transparent);
+
+    --treble-pull-bg: var(--c-amber-200);
+    --treble-pull-fg: var(--c-stone-800);
+    --treble-pull-border: var(--c-amber-500);
+    --treble-pull-ring: color-mix(in srgb, var(--c-amber-200) 75%, transparent);
+
+    --bass-push-bg: var(--c-teal-600);
+    --bass-push-fg: var(--c-teal-50);
+    --bass-push-border: var(--c-teal-700);
+    --bass-push-ring: color-mix(in srgb, var(--c-teal-600) 55%, transparent);
+
+    --bass-pull-bg: var(--c-violet-600);
+    --bass-pull-fg: var(--c-violet-50);
+    --bass-pull-border: var(--c-violet-700);
+    --bass-pull-ring: color-mix(in srgb, var(--c-violet-600) 55%, transparent);
+
+    --sheet-bg: var(--c-white);
+    --sheet-ink: var(--c-slate-900);
+    --sheet-playing-fill: var(--c-amber-600);
+    --sheet-playing-stroke: var(--c-amber-700);
+}
+
 @layer components {
     :root,
     [data-theme="light"] {
         color-scheme: light;
 
-        --studio-bg: #f8fafc;
-        --studio-surface: #ffffff;
-        --studio-surface-muted: #f1f5f9;
-        --studio-border: #e2e8f0;
-        --studio-border-strong: #cbd5e1;
+        --studio-bg: var(--c-slate-50);
+        --studio-surface: var(--c-white);
+        --studio-surface-muted: var(--c-slate-100);
+        --studio-border: var(--c-slate-200);
+        --studio-border-strong: var(--c-slate-300);
 
-        --studio-text: #0f172a;
-        --studio-text-muted: #334155;
-        --studio-text-subtle: #475569;
+        --studio-text: var(--c-slate-900);
+        --studio-text-muted: var(--c-slate-700);
+        --studio-text-subtle: var(--c-slate-600);
 
-        --studio-active-bg: #0f172a;
-        --studio-active-fg: #ffffff;
+        --studio-active-bg: var(--c-slate-900);
+        --studio-active-fg: var(--c-white);
 
-        --studio-editor-bg: #f8fafc;
-        --studio-error: #dc2626;
+        --studio-editor-bg: var(--c-slate-50);
+        --studio-error: var(--c-red-600);
 
-        --tab-push-bg: #fffbeb;
-        --tab-push-border: #d97706;
-        --tab-pull-bg: #f5f3ff;
-        --tab-pull-border: #7c3aed;
-        --tab-playing-bg: #e2e8f0;
-        --tab-playing-ring: #0f172a;
+        --tab-push-bg: var(--c-amber-50);
+        --tab-push-border: var(--c-amber-600);
+        --tab-pull-bg: var(--c-violet-50);
+        --tab-pull-border: var(--c-violet-600);
+        --tab-playing-bg: var(--c-slate-200);
+        --tab-playing-ring: var(--c-slate-900);
 
-        --key-surface: #ffffff;
-        --key-inactive-fg: #1c1917;
+        --key-surface: var(--c-white);
+        --key-inactive-fg: var(--c-stone-900);
     }
 
     [data-theme="dark"],
     [data-theme="system"] {
         color-scheme: dark;
 
-        --studio-bg: #020617;
-        --studio-surface: #0f172a;
-        --studio-surface-muted: #1e293b;
-        --studio-border: #1e293b;
-        --studio-border-strong: #334155;
+        --studio-bg: var(--c-slate-950);
+        --studio-surface: var(--c-slate-900);
+        --studio-surface-muted: var(--c-slate-800);
+        --studio-border: var(--c-slate-800);
+        --studio-border-strong: var(--c-slate-700);
 
-        --studio-text: #f1f5f9;
-        --studio-text-muted: #cbd5e1;
-        --studio-text-subtle: #94a3b8;
+        --studio-text: var(--c-slate-100);
+        --studio-text-muted: var(--c-slate-300);
+        --studio-text-subtle: var(--c-slate-400);
 
-        --studio-active-bg: #f59e0b;
-        --studio-active-fg: #0f172a;
+        --studio-active-bg: var(--c-amber-500);
+        --studio-active-fg: var(--c-slate-900);
 
-        --studio-editor-bg: #020617;
-        --studio-error: #f87171;
+        --studio-editor-bg: var(--c-slate-950);
+        --studio-error: var(--c-red-400);
 
-        --tab-push-bg: rgba(217, 119, 6, 0.18);
-        --tab-push-border: #f59e0b;
-        --tab-pull-bg: rgba(124, 58, 237, 0.2);
-        --tab-pull-border: #a78bfa;
-        --tab-playing-bg: #1e293b;
-        --tab-playing-ring: #f8fafc;
+        --tab-push-bg: color-mix(in srgb, var(--c-amber-600) 18%, transparent);
+        --tab-push-border: var(--c-amber-500);
+        --tab-pull-bg: color-mix(in srgb, var(--c-violet-600) 20%, transparent);
+        --tab-pull-border: var(--c-violet-400);
+        --tab-playing-bg: var(--c-slate-800);
+        --tab-playing-ring: var(--c-slate-50);
 
-        --key-surface: #0f172a;
-        --key-inactive-fg: #f8fafc;
+        --key-surface: var(--c-slate-900);
+        --key-inactive-fg: var(--c-slate-50);
     }
 
     @media (prefers-color-scheme: light) {
         [data-theme="system"] {
             color-scheme: light;
-            --studio-bg: #f8fafc;
-            --studio-surface: #ffffff;
-            --studio-surface-muted: #f1f5f9;
-            --studio-border: #e2e8f0;
-            --studio-border-strong: #cbd5e1;
-            --studio-text: #0f172a;
-            --studio-text-muted: #334155;
-            --studio-text-subtle: #475569;
-            --studio-active-bg: #0f172a;
-            --studio-active-fg: #ffffff;
-            --studio-editor-bg: #f8fafc;
-            --studio-error: #dc2626;
-            --tab-push-bg: #fffbeb;
-            --tab-push-border: #d97706;
-            --tab-pull-bg: #f5f3ff;
-            --tab-pull-border: #7c3aed;
-            --tab-playing-bg: #e2e8f0;
-            --tab-playing-ring: #0f172a;
-            --key-surface: #ffffff;
-            --key-inactive-fg: #1c1917;
+
+            --studio-bg: var(--c-slate-50);
+            --studio-surface: var(--c-white);
+            --studio-surface-muted: var(--c-slate-100);
+            --studio-border: var(--c-slate-200);
+            --studio-border-strong: var(--c-slate-300);
+
+            --studio-text: var(--c-slate-900);
+            --studio-text-muted: var(--c-slate-700);
+            --studio-text-subtle: var(--c-slate-600);
+
+            --studio-active-bg: var(--c-slate-900);
+            --studio-active-fg: var(--c-white);
+
+            --studio-editor-bg: var(--c-slate-50);
+            --studio-error: var(--c-red-600);
+
+            --tab-push-bg: var(--c-amber-50);
+            --tab-push-border: var(--c-amber-600);
+            --tab-pull-bg: var(--c-violet-50);
+            --tab-pull-border: var(--c-violet-600);
+            --tab-playing-bg: var(--c-slate-200);
+            --tab-playing-ring: var(--c-slate-900);
+
+            --key-surface: var(--c-white);
+            --key-inactive-fg: var(--c-stone-900);
         }
-    }
-
-    .is-labels-hidden .split-key__half {
-        color: transparent;
-    }
-
-    .is-highlights-hidden .split-key.is-push,
-    .is-highlights-hidden .split-key.is-pull {
-        box-shadow: none;
-    }
-
-    .is-highlights-hidden .split-key.is-push .split-key__half--top,
-    .is-highlights-hidden .split-key.is-pull .split-key__half--bottom {
-        color: var(--key-inactive-fg);
-    }
-
-    .is-highlights-hidden .split-key.is-push .split-key__half--top {
-        background-color: color-mix(in srgb, var(--top-bg) 20%, transparent);
-    }
-
-    .is-highlights-hidden .split-key.is-pull .split-key__half--bottom {
-        background-color: color-mix(in srgb, var(--bottom-bg) 20%, transparent);
     }
 }

@@ -1,4 +1,4 @@
-import { buildTimelineOffsets } from './timeline.js';
+import { buildTimelineOffsets } from '../studio/timeline.js';
 
 export function resolveEventPayload(ev, index, resolveKeys) {
     const notes = Array.isArray(ev?.notes) ? ev.notes : [];

@@ -1,9 +1,5 @@
+/* resources/css/studio/bpm.css */
 @layer components {
-    .studio-panel.treble,
-    .studio-panel.bass {
-        width: min-content;
-    }
-
     .bpm-control {
         display: inline-flex;
         align-items: center;
@@ -11,11 +7,6 @@
     }
 
     .bpm-slider {
-        --bpm-accent: #f59e0b;
-        --bpm-accent-strong: #d97706;
-        --bpm-accent-soft: #fde68a;
-        --bpm-ring: rgba(245, 158, 11, 0.35);
-
         display: inline-flex;
         align-items: center;
         gap: 0.625rem;
@@ -44,18 +35,7 @@
         background: color-mix(in srgb, var(--bpm-accent) 30%, transparent);
     }
 
-    .bpm-slider__input::-webkit-slider-thumb {
-        -webkit-appearance: none;
-        appearance: none;
-        width: 1rem;
-        height: 1rem;
-        margin-top: -0.3125rem;
-        border-radius: 9999px;
-        background: var(--bpm-accent-strong);
-        border: 2px solid var(--bpm-accent-soft);
-        box-shadow: 0 0 0 2px var(--bpm-ring);
-    }
-
+    .bpm-slider__input::-webkit-slider-thumb,
     .bpm-slider__input::-moz-range-thumb {
         width: 1rem;
         height: 1rem;
@@ -63,6 +43,12 @@
         background: var(--bpm-accent-strong);
         border: 2px solid var(--bpm-accent-soft);
         box-shadow: 0 0 0 2px var(--bpm-ring);
+    }
+
+    .bpm-slider__input::-webkit-slider-thumb {
+        -webkit-appearance: none;
+        appearance: none;
+        margin-top: -0.3125rem;
     }
 
     .bpm-slider__readout {

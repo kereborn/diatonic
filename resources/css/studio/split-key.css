@@ -1,3 +1,4 @@
+/* resources/css/studio/split-key.css */
 @layer components {
     .split-key {
         --key-size: 4.75rem;
@@ -5,15 +6,16 @@
         --key-offset-y: 0px;
         --split-divider-width: 4px;
 
-        --top-bg: #f59e0b;
-        --top-fg: #1c1917;
-        --top-border: #d97706;
-        --top-ring: rgba(245, 158, 11, 0.65);
+        --top-bg: var(--treble-push-bg);
+        --top-fg: var(--treble-push-fg);
+        --top-border: var(--treble-push-border);
+        --top-ring: var(--treble-push-ring);
 
-        --bottom-bg: #fde68a;
-        --bottom-fg: #292524;
-        --bottom-border: #f59e0b;
-        --bottom-ring: rgba(253, 230, 138, 0.75);
+        --bottom-bg: var(--treble-pull-bg);
+        --bottom-fg: var(--treble-pull-fg);
+        --bottom-border: var(--treble-pull-border);
+        --bottom-ring: var(--treble-pull-ring);
+        background-color: var(--key-surface);
 
         position: relative;
         display: flex;
@@ -31,22 +33,21 @@
         box-shadow: 0 0 0 0 transparent;
         transition: box-shadow 90ms ease, transform 90ms ease;
         cursor: pointer;
-        background-color: var(--key-surface, #ffffff);
     }
 
     .split-key[data-group="bass"] {
         --key-size: 5.25rem;
         --ring-width: 9px;
 
-        --top-bg: #0d9488;
-        --top-fg: #f0fdfa;
-        --top-border: #0f766e;
-        --top-ring: rgba(13, 148, 136, 0.55);
+        --top-bg: var(--bass-push-bg);
+        --top-fg: var(--bass-push-fg);
+        --top-border: var(--bass-push-border);
+        --top-ring: var(--bass-push-ring);
 
-        --bottom-bg: #7c3aed;
-        --bottom-fg: #f5f3ff;
-        --bottom-border: #6d28d9;
-        --bottom-ring: rgba(124, 58, 237, 0.55);
+        --bottom-bg: var(--bass-pull-bg);
+        --bottom-fg: var(--bass-pull-fg);
+        --bottom-border: var(--bass-pull-border);
+        --bottom-ring: var(--bass-pull-ring);
     }
 
     .split-key--empty {
@@ -71,21 +72,22 @@
         transition: background-color 90ms ease, color 90ms ease, opacity 90ms ease;
     }
 
-    .split-key__half--top {
+    .split-key__half--top,
+    .split-key__half--bottom {
         width: 100%;
-        background-color: color-mix(in srgb, var(--top-bg) 20%, transparent);
         color: var(--key-inactive-fg, #1c1917);
+    }
+
+    .split-key__half--top {
+        background-color: color-mix(in srgb, var(--top-bg) 20%, transparent);
         border-bottom: var(--split-divider-width) solid color-mix(in srgb, var(--top-border) 85%, transparent);
     }
 
     .split-key__half--bottom {
-        width: 100%;
         background-color: color-mix(in srgb, var(--bottom-bg) 20%, transparent);
-        color: var(--key-inactive-fg, #1c1917);
     }
 
     .split-key.is-push {
-        border-width: 4px;
         border-color: var(--top-border);
         box-shadow: 0 0 0 var(--ring-width) var(--top-ring);
     }
@@ -96,7 +98,6 @@
     }
 
     .split-key.is-pull {
-        border-width: 4px;
         border-color: var(--bottom-border);
         box-shadow: 0 0 0 var(--ring-width) var(--bottom-ring);
     }
@@ -106,19 +107,38 @@
         color: var(--bottom-fg);
     }
 
-    /* Vertical mode: exact 50/50 split with centered divider */
+    .is-labels-hidden .split-key__half {
+        color: transparent;
+    }
+
+    .is-highlights-hidden .split-key.is-push,
+    .is-highlights-hidden .split-key.is-pull {
+        box-shadow: none;
+    }
+
+    .is-highlights-hidden .split-key.is-push .split-key__half--top,
+    .is-highlights-hidden .split-key.is-pull .split-key__half--bottom {
+        color: var(--key-inactive-fg);
+    }
+
+    .is-highlights-hidden .split-key.is-push .split-key__half--top {
+        background-color: color-mix(in srgb, var(--top-bg) 20%, transparent);
+    }
+
+    .is-highlights-hidden .split-key.is-pull .split-key__half--bottom {
+        background-color: color-mix(in srgb, var(--bottom-bg) 20%, transparent);
+    }
+
     .split-key[data-orientation="vertical"] {
         display: grid;
-        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        grid-template-columns: repeat(2, minmax(0, 1fr));
         grid-template-rows: minmax(0, 1fr);
         gap: 0;
-        position: relative;
     }
 
     .split-key[data-orientation="vertical"] .split-key__half {
         width: 100%;
         height: 100%;
-        min-width: 0;
         flex: none;
         transform: none;
         border: 0;
@@ -127,17 +147,14 @@
         white-space: nowrap;
     }
 
-    /* Pull (bottom value) on the left, Push (top value) on the right */
     .split-key[data-orientation="vertical"] .split-key__half--bottom {
         grid-column: 1;
         grid-row: 1;
-        order: initial;
     }
 
     .split-key[data-orientation="vertical"] .split-key__half--top {
         grid-column: 2;
         grid-row: 1;
-        order: initial;
     }
 
     .split-key[data-orientation="vertical"]::after {
@@ -153,36 +170,15 @@
         z-index: 1;
     }
 
-    /* Vertical mode: bass bank mirrors each button (left = push/top, right = pull/bottom) */
     .split-key[data-group="bass"][data-orientation="vertical"] .split-key__half--top {
         grid-column: 1;
-        grid-row: 1;
-        order: initial;
-    }
-
-    .split-key[data-group="bass"][data-orientation="vertical"] .split-key__half--bottom {
-        grid-column: 2;
-        grid-row: 1;
-        order: initial;
-    }
-
-    /* Bass vertical: left = push (--top-*), right = pull (--bottom-*) */
-    .split-key[data-group="bass"][data-orientation="vertical"] .split-key__half--top {
-        grid-column: 1;
-        grid-row: 1;
-        order: initial;
         background-color: color-mix(in srgb, var(--top-bg) 20%, transparent);
         border-right: var(--split-divider-width) solid color-mix(in srgb, var(--top-border) 85%, transparent);
-        border-bottom: 0;
     }
 
     .split-key[data-group="bass"][data-orientation="vertical"] .split-key__half--bottom {
         grid-column: 2;
-        grid-row: 1;
-        order: initial;
         background-color: color-mix(in srgb, var(--bottom-bg) 20%, transparent);
-        border-right: 0;
-        border-bottom: 0;
     }
 
     .split-key[data-group="bass"][data-orientation="vertical"].is-push .split-key__half--top {
@@ -198,6 +194,4 @@
     .split-key[data-group="bass"][data-orientation="vertical"]::after {
         background-color: color-mix(in srgb, var(--top-border) 85%, transparent);
     }
-
-
 }

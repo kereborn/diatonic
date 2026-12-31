@@ -1,4 +1,4 @@
-import { parseBeatValue } from './pitchNormalization.js';
+import { parseBeatValue } from '../components/pitchNormalization.js';
 
 export function resolveEventBeats(ev) {
     if (!ev || typeof ev !== 'object') {

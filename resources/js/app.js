@@ -1,5 +1,5 @@
 import abcjs from 'abcjs';
-import { attachGlobalPlayer } from './studio/audio.js';
+import { attachGlobalPlayer } from './audio/audio.js';
 import { studioEngine } from './studio/engine.js';
 
 window.ABCJS = abcjs;
